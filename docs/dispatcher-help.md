@@ -67,6 +67,49 @@ guide fails tests. Deployment must include the backend knowledge; if help links
 or suggested questions changed, deploy the dispatcher too. Neither branch tests
 nor a PR mean the guide is already live.
 
+## Released-source review — 2026-11-30
+
+Reviewed main and both live production services at
+`cbd6495f169c8f5f63fdda218b64e0f3355fd52a`, including changes since the November 23
+review at `b6eebb07ecc3e848db5a80298d2facb9487eeebd`. PR 93 is merged. Both services
+track main with Auto-Deploy off. This review continues dedicated help PR 152.
+All application changes on current main are already released on both services.
+
+Compared all 38 guides and all 20 source destinations with the dispatcher source,
+role gates and supporting workflow code. Recent release coverage includes saved
+addresses/default selection/access clearing, customer-search dismissal, automatic
+refresh/draft blockers, welcome flyers, receipt item snapshots/final locks,
+delivery retries, driver history, auto-dispatch location retries and diagnostics.
+Existing guides already explain these released changes; mobile-specific receipt
+instructions remain conditional on updated driver apps, not a claim of store release.
+Standards remain live policy records, not copied or inferred wording.
+
+Corrected `check-in-results` to ADMIN only, matching both the rendered panel and
+`/check-in/results` route; ordinary Growth and Customer Follow-ups remain available
+to dispatchers. Added this guide to the role-filter regression check. Clarified
+`customer-profile` and `manual-order`: editing a saved entry does not refresh a
+previously filled draft; select it again with Use saved address. Explained the
+Default address checkbox and switching an existing default through Make default.
+Updated the saved-address maintenance document's obsolete manual-only saving and
+collapsed-panel wording. Preserved PR 152's `bnd-emails` TEST ONLY explanation and
+`help-guide` source-verification evidence. Changed guides carry November 30 dates.
+No destination definitions or UI theme changes are needed.
+
+Smoke questions: “Who can view Sweetie Check-In results?”, “Why did editing my
+saved address not change this draft?”, “How do I change the default address?”,
+and the TEST ONLY/source-verification questions below. Verify ADMIN sources and
+DISPATCHER exclusion. Live model answers and signed-in source navigation are not
+established by source review or synthetic tests; no authorized staff session was
+available for those checks. This is an API-only knowledge release, with no new
+schema, dependency, environment variable or operational behavior change.
+
+Local validation on pinned Node 24.22.1: backend check passed (720 tests,
+18 environment-dependent skips); dispatcher lint/build and 92 tests passed
+(seven existing lint warnings, missing local Maps key and bundle-size warnings).
+Prisma format/schema, help gate and both dependency audits passed with zero
+advisories. API live/ready returned success with database OK before release.
+Exact-head CI and deployment outcome are recorded in PR 152.
+
 ## Current-source review — 2026-11-27
 
 Refreshed this help-only change against main and the live API/dispatcher source

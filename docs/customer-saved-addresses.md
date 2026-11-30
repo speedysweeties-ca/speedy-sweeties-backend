@@ -4,9 +4,10 @@ Customers can retain up to 20 automatically numbered addresses (Address 1 throug
 Staff find that record through the existing name/phone search; this does not merge
 customers sharing a phone or expose an address through public phone lookup.
 
-In Customers, expand **Saved addresses** to add, edit, remove or make an entry the
-default. In Create Manual Order, selecting a customer initially copies their saved
-default (falling back to their existing profile address). **Use saved address**
+In Customers and Create Manual Order, **Saved addresses** appears inline below
+the address. Add, edit, remove or make an entry the default there. Selecting a
+customer copies the last-used profile address when it is missing from the saved
+list; otherwise it copies the saved default, falling back to the profile address. **Use saved address**
 copies a different entry, including unit and buzz code, into the current form.
 Confirm the destination with the caller. Saving an entry takes effect immediately,
 even if the order is cancelled. Editing an entry does not update a draft already
@@ -14,7 +15,12 @@ filled from it; explicitly select it again. New customers can be managed after
 their first order creates the customer record.
 
 The profile address remains the last-used address for compatibility. Profile
-edits and orders do not rewrite the address book; staff explicitly save entries.
+edits do not rewrite the address book. Successful new orders automatically save
+the delivery address and make it the default. Matching street, unit, city and
+province reuse an entry and update its buzz code. Failed orders do not save it.
+If all 20 slots are full and the address is new, the order and last-used profile
+address still save; no entry is removed and manual-order success warns that the
+list is full. Staff can also save an entry independently of an order.
 The first entry becomes default automatically. Removing a default promotes the
 oldest remaining entry. To change defaults, use **Make default** on another entry.
 Deleting every saved entry restores the last-used profile fallback. Existing orders
