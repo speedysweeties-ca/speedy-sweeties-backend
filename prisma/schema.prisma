@@ -215,6 +215,7 @@ model Customer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  cardDecisions     ChristmasCardDecision[]
   savedAddresses    CustomerAddress[]
   orders            Order[]
   retentionMessages RetentionMessage[]
@@ -361,6 +362,7 @@ model Order {
   digitalReceipt     DigitalReceipt?
   pickupStops        OrderPickupStop[]
   dispatchEvents     DispatchEvent[]
+  cardDecision       ChristmasCardDecision?
   dispatchEditPauses OrderEditPause[]
   helpRequest        DeliveryHelpRequest?
   checkInEvents      DeliveryCheckInEvent[]
@@ -799,4 +801,16 @@ model CustomerAddress {
   customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@index([customerId])
+}
+
+model ChristmasCardDecision {
+  orderId    String   @id
+  customerId String
+  year       Int
+  given      Boolean
+  decidedAt  DateTime @default(now())
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, year, given])
 }

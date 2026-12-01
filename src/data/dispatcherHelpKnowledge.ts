@@ -261,9 +261,10 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     // 2026-11-27: Re-reviewed connected backend diagnostics; staff controls, order rules and notification delivery semantics remain unchanged.
     id: "order-lifecycle",
     title: "Understand statuses, receipts and late-order warnings",
+    // 2026-12-01: Reviewed Rob-only optional Christmas card API. Delivery lifecycle, receipts and dispatcher controls remain unchanged.
     // 2026-10-29: Website verification runs before creation; staff lifecycle and timers remain unchanged.
     // 2026-11-12 TEC-04: Dependency changes preserve Firebase Messaging imports and generic customer push behavior; no lifecycle, receipt, role or privacy guard changes.
-    reviewedAt: "2026-11-27",
+    reviewedAt: "2026-12-01",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
     evidence: ["src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "src/controllers/driverAction.controller.ts", "src/services/loyalty.service.ts", "src/utils/customerNotificationReference.ts", "src/services/customerNotificationToken.service.ts", "src/services/customerOrderNotification.service.ts", "docs/reviewer-synthetic-orders.md", "src/services/syntheticOrderSafety.service.ts", "src/controllers/receipt.controller.ts", "speedy-dispatcher/src/App.tsx", "docs/order-status-state-machine.md", "docs/dispatcher-edit-pauses.md", "src/middleware/websiteVerification.ts"],

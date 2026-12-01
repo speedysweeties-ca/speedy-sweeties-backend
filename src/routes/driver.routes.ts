@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { christmasCardController } from "../controllers/christmasCard.controller";
 import { asyncHandler } from "../utils/asyncHandler";
 import { requireAuth } from "../middleware/auth.middleware";
 import { requireRole } from "../middleware/role.middleware";
@@ -12,6 +13,9 @@ import {
 } from "../controllers/driverPresence.controller";
 
 const router = Router();
+
+router.get("/orders/:id/christmas-card", requireAuth, requireRole([UserRole.DRIVER]), asyncHandler(christmasCardController));
+router.post("/orders/:id/christmas-card", requireAuth, requireRole([UserRole.DRIVER]), asyncHandler(christmasCardController));
 
 router.get(
   "/history",
