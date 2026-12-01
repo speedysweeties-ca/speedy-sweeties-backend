@@ -15,7 +15,7 @@ ${production ? '' : '<meta name="robots" content="noindex, nofollow">'}
 </head><body>
 <a class="skip-link" href="#main">Skip to information</a>
 ${production ? '' : '<aside class="preview-banner">Preview — not published</aside>'}
-<header class="site-header"><span class="eyebrow">Speedy Sweeties · Public information</span><nav aria-label="Information"><a href="#official-sources">Official sources</a></nav></header>
+<header class="site-header"><span class="eyebrow">Speedy Sweeties · Public information</span><nav aria-label="Information"><a href="#official-sources">Official sources</a><a href="/#contact-us">Online order form</a></nav></header>
 <main id="main" class="policy-main section-width">
 <div class="policy-intro"><p class="eyebrow">Ontario · Age and identification</p><h1>${escape(page.heading)}</h1><p>${escape(page.introduction)}</p><p class="policy-dates">Information reviewed <time datetime="2026-11-26">November 26, 2026</time></p></div>
 <div class="policy-layout"><nav class="policy-toc" aria-label="On this page"><h2>On this page</h2><ol>${page.sections.map(section => `<li><a href="#${escape(section.id)}">${escape(section.title)}</a></li>`).join('')}<li><a href="#official-sources">Official sources</a></li></ol></nav>
