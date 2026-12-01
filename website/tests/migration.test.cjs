@@ -154,7 +154,9 @@ test('build keeps previews isolated and requires owner key on the canonical prod
       assert.equal(document.querySelectorAll('form,script,dialog,iframe,[data-page-counter]').length, 0);
       const orderLinks = document.querySelectorAll('a[href="/#contact-us"]');
       assert.equal(orderLinks.length, 1);
-      assert.equal(orderLinks[0].textContent, 'Online order form');
+      assert.equal(orderLinks[0].textContent.trim(), 'Start my order ↗');
+      assert.equal(orderLinks[0].closest('section').classList.contains('closing-cta'), true);
+      assert.equal(orderLinks[0].closest('section').nextElementSibling.tagName, 'FOOTER');
       assert.ok(home.querySelector('#contact-us form[aria-label="Online order"]'));
       for (const link of document.querySelectorAll('a[href]')) {
         const href = link.getAttribute('href');
