@@ -28,3 +28,5 @@ Backend does not reactivate automatically in subsequent years.
 Help re-review: order lifecycle/receipts article, "Can I retry Delivered?"
 and "Does a card confirmation change the delivery or receipt?" Existing
 dispatcher instructions remain unchanged. No dispatcher UI work required.
+
+CI includes a dedicated disposable PostgreSQL migration/concurrent-confirmation/cascade test and the normal backend/dispatcher regression suites. No production test orders are needed.
