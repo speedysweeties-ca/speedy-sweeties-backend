@@ -1,13 +1,14 @@
+import { recordEnterpriseHoursAttempt } from "./googleEnterpriseUsage.service";
 import { Prisma } from "@prisma/client";
 import { env } from "../config/env";
 import { prisma } from "../lib/prisma";
 import { CLAIR_BEER_STORE, findClairBeerStorePlaceId } from "./pickupLocationPlaceIdRepair.service";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const REGULAR_HOURS_REFRESH_MS = 7 * DAY_MS;
-export const CURRENT_HOURS_REFRESH_MS = 7 * DAY_MS;
+export const REGULAR_HOURS_REFRESH_MS = 14 * DAY_MS;
+export const CURRENT_HOURS_REFRESH_MS = 14 * DAY_MS;
 
-// This timer only checks local due dates. Google is contacted at most weekly per store.
+// This timer only checks local due dates. Google is contacted at most every 14 days per store.
 const MONITOR_INTERVAL_MS = 60 * 60 * 1000;
 const INITIAL_MONITOR_DELAY_MS = 45_000;
 const GOOGLE_PLACES_TIMEOUT_MS = 6_000;
@@ -364,7 +365,7 @@ export const refreshPickupLocationHours = async (
   })) as PickupLocationForHours[];
 
   for (const location of locations) {
-    // Both schedules come from ONE weekly request. Even failed attempts and explicit
+    // Both schedules come from ONE request every 14 days. Even failed attempts and explicit
     // refresh endpoints respect this cap. Persist the claim before any Google call.
     const cutoff = new Date(now.getTime() - CURRENT_HOURS_REFRESH_MS);
     if (location.hoursLastCheckedAt && location.hoursLastCheckedAt > cutoff) {
@@ -398,6 +399,7 @@ export const refreshPickupLocationHours = async (
         summary.placeIdsFound += 1;
       }
 
+      await recordEnterpriseHoursAttempt(now);
       const details = await fetchGooglePlaceDetails(placeId);
       const missingHours: string[] = [];
       if (regularDue && !details.regularOpeningHours) missingHours.push("regular hours");
