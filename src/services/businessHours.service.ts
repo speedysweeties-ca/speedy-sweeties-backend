@@ -1,5 +1,6 @@
 import { env } from "../config/env";
 import { prisma } from "../lib/prisma";
+import { recordEnterpriseHoursAttempt } from "./googleEnterpriseUsage.service";
 import { dailyHoursSlot, evaluateBusinessHours, SavedBusinessHours } from "./businessHoursSchedule";
 
 const cacheKey = () => `business-hours:schedule:${env.GOOGLE_PLACE_ID}`;
@@ -32,6 +33,7 @@ export async function refreshBusinessHours(now = new Date()): Promise<boolean> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
+    await recordEnterpriseHoursAttempt(now);
     const response = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(env.GOOGLE_PLACE_ID)}`, {
       headers: {
         "X-Goog-Api-Key": env.GOOGLE_PLACES_API_KEY,
