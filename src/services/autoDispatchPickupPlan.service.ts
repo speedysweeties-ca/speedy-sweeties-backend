@@ -22,10 +22,9 @@ import {
 } from "./trafficRouting.service";
 
 const AUTO_DISPATCH_SETTING_KEY = "autoDispatchEnabled";
-// Temporary owner-requested override. Set AUTO_DISPATCH_ROB_PRIORITY_ENABLED=false
+// Owner-requested priority override. Set AUTO_DISPATCH_ROB_PRIORITY_ENABLED=false
 // to restore ordinary closest-driver allocation without changing driver accounts.
 const ROB_DRIVER_ID = "e400eba6-841c-4f89-918b-2426af11e76e";
-const ROB_ACTIVE_ORDER_LIMIT = 4;
 const isRobPriorityEnabled = (): boolean =>
   !["false", "0", "off", "no"].includes(
     (process.env.AUTO_DISPATCH_ROB_PRIORITY_ENABLED ?? "true").trim().toLowerCase()
@@ -168,7 +167,7 @@ type AutoDispatchAllocationResult =
       reason: Exclude<AutoDispatchPickupPlanResult["reason"], "DISPATCHED">;
     };
 
-type AllocationDiagnostic = { orderNumber?: number; detail?: string; code?: string; eligibleDrivers?: number; priorityDriverActiveOrders?: number };
+type AllocationDiagnostic = { orderNumber?: number; detail?: string; code?: string; eligibleDrivers?: number };
 
 /**
  * Assigns a newly created order to the online driver with fresh GPS whose
@@ -176,8 +175,7 @@ type AllocationDiagnostic = { orderNumber?: number; detail?: string; code?: stri
  * Traffic enabled this is the traffic-aware drive time; with it disabled this
  * is the free coordinate estimate.
  *
- * Rob Driver takes priority while eligible and below four unfinished orders.
- * At four or more, automatic dispatch chooses another eligible driver.
+ * Rob Driver takes priority whenever eligible, without an unfinished-order limit.
  *
  * The legacy function name is retained because the order controller already
  * calls it. Item pickup types and pickup locations intentionally do not take
@@ -465,9 +463,8 @@ const attemptAutoDispatchCreatedOrder = async (
           return { selected: null, reason: "DRIVER_LOCATION_CHANGED" };
         }
 
-        // Lock Rob before reading his workload, using the same order-then-driver
-        // lock order as manual assignment. Concurrent auto assignments must see
-        // the previous committed assignment before deciding whether slot 4 is free.
+        // Keep the order-then-driver lock order used by manual assignment.
+        // Rob's eligibility is rechecked under the lock, without a workload cap.
         const robCandidate = isRobPriorityEnabled()
           ? candidates.find(candidate => candidate.driver.id === ROB_DRIVER_ID)
           : undefined;
@@ -478,15 +475,7 @@ const attemptAutoDispatchCreatedOrder = async (
             candidate => candidate.driver.id !== ROB_DRIVER_ID
           );
           if (await lockAssignableDriver(tx, ROB_DRIVER_ID, new Date())) {
-            const activeOrders = await tx.order.count({
-              where: {
-                assignedDriverId: ROB_DRIVER_ID,
-                orderStatus: { notIn: [OrderStatus.DELIVERED, OrderStatus.CANCELLED] }
-              }
-            });
-            diagnostic.priorityDriverActiveOrders = activeOrders;
-            if (activeOrders < ROB_ACTIVE_ORDER_LIMIT) preferred = robCandidate;
-            else diagnostic.detail = "PRIORITY_CAP_REACHED";
+            preferred = robCandidate;
           }
         }
         const selected = preferred ??
