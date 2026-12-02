@@ -562,6 +562,20 @@ for (const items of [null, {}, [pricedItems[0], pricedItems[0]], [{ ...pricedIte
   });
 }
 
+test("receipt price rows reconcile with the snapshot and aggregate", () => {
+  const { normalizeReceiptItemPrices } = require('../dist/services/receiptItems.service');
+  const items = [{ id: 'a', name: 'A', quantity: 2 }, { id: 'b', name: 'B', quantity: 1 }];
+  assert.deepEqual(normalizeReceiptItemPrices([{ id: 'b', amountCents: 1285 }, { id: 'a', amountCents: 3000 }], items, 4285),
+    [{ id: 'a', amountCents: 3000 }, { id: 'b', amountCents: 1285 }]);
+  assert.deepEqual(normalizeReceiptItemPrices([{ id: 'a', amountCents: 4285 }, { id: 'b' }], items, 4285),
+    [{ id: 'a', amountCents: 4285 }, { id: 'b', amountCents: null }]);
+  for (const rows of [[{ id: 'a', amountCents: 4285 }], [{ id: 'a', amountCents: 4285 }, { id: 'a', amountCents: 0 }],
+    [{ id: 'a', amountCents: 4285 }, { id: 'z', amountCents: 0 }], [{ id: 'a', amountCents: 4285.5 }, { id: 'b', amountCents: 0 }],
+    [{ id: 'a', amountCents: -1 }, { id: 'b', amountCents: 4286 }], [{ id: 'a', amountCents: 4284 }, { id: 'b', amountCents: 0 }]]) {
+    assert.equal(normalizeReceiptItemPrices(rows, items, 4285), null);
+  }
+});
+
 test("reviewed receipts persist their item fingerprint and legacy writes clear it", async t => {
   const { receiptItemsFingerprint } = require('../dist/services/receiptItems.service');
   const harness = installTransitionHarness(t, { order: order({ items: pricedItems }) });

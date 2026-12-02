@@ -16,6 +16,8 @@ test('receipt item fingerprint migration and reopen validity on isolated Postgre
   // Dedicated disposable CI database; exercise the actual additive migration.
   await db.$executeRawUnsafe('ALTER TABLE "DigitalReceipt" DROP COLUMN "itemsFingerprint"');
   await db.$executeRawUnsafe(readFileSync('prisma/migrations/20261127035000_receipt_items_fingerprint/migration.sql', 'utf8'));
+  await db.$executeRawUnsafe('ALTER TABLE "DigitalReceipt" DROP COLUMN "itemPrices"');
+  await db.$executeRawUnsafe(readFileSync('prisma/migrations/20261202190000_receipt_item_prices/migration.sql', 'utf8'));
   const driver = await db.user.create({ data: { email: 'receipt-driver@example.invalid', passwordHash: 'synthetic-only', role: 'DRIVER', firstName: 'Synthetic', lastName: 'Driver' } });
   const order = await db.order.create({ data: {
     customerName: 'Synthetic', addressLine1: '1 Synthetic Street', city: 'Guelph', province: 'ON', phone: '5195550100', email: 'synthetic@example.invalid',
@@ -23,12 +25,17 @@ test('receipt item fingerprint migration and reopen validity on isolated Postgre
     items: { create: [{ name: 'Item A', quantity: 1, price: 30 }, { name: 'Item B', quantity: 1, price: 10 }] }
   }, include: { items: true } });
   const expectedItems = order.items.map(({ id, name, quantity }) => ({ id, name, quantity }));
-  const body = { itemTotal: 40, deliveryCharge: 22.02, taxOrFees: 0, grandTotal: 62.02, expectedItems };
+  const itemPrices = expectedItems.map(item => ({ id: item.id, amountCents: item.name === 'Item A' ? 3000 : 1000 }));
+  const body = { itemTotal: 40, deliveryCharge: 22.02, taxOrFees: 0, grandTotal: 62.02, expectedItems, itemPrices };
   const response = () => ({ statusCode: 200, status(n) { this.statusCode = n; return this; }, json(body) { this.body = body; return this; } });
   const call = async () => { const res = response(); await save({ params: { id: order.id }, user: { userId: driver.id, role: 'DRIVER' }, body }, res); return res; };
   assert.equal((await call()).statusCode, 200);
   const saved = await db.digitalReceipt.findUniqueOrThrow({ where: { orderId: order.id } });
   assert.ok(receiptMatchesItems(saved.itemsFingerprint, expectedItems));
+  assert.deepEqual(saved.itemPrices, [...itemPrices].sort((a,b) => a.id.localeCompare(b.id)));
+  body.itemPrices = itemPrices.map(row => ({ ...row, amountCents: 1 }));
+  assert.equal((await call()).statusCode, 400);
+  body.itemPrices = itemPrices;
   await db.orderItem.delete({ where: { id: expectedItems[1].id } });
   const current = await db.orderItem.findMany({ where: { orderId: order.id } });
   assert.equal(receiptMatchesItems(saved.itemsFingerprint, current), false);

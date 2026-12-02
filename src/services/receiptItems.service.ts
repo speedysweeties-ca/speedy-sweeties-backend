@@ -28,3 +28,26 @@ export function receiptItemsFingerprint(items: ReceiptItemSnapshot[]): string {
 export function receiptMatchesItems(fingerprint: string | null | undefined, items: ReceiptItemSnapshot[]): boolean {
   return !!fingerprint && fingerprint === receiptItemsFingerprint(items);
 }
+
+/** Amounts are the final price paid for the entire order row, not unit prices.
+ * Null represents an intentionally unentered field; no price is fabricated. */
+export type ReceiptItemPrice = { id: string; amountCents: number | null };
+
+export function normalizeReceiptItemPrices(value: unknown, items: ReceiptItemSnapshot[], itemTotalCents: number): ReceiptItemPrice[] | null {
+  if (!Array.isArray(value) || value.length !== items.length) return null;
+  const expected = new Set(items.map(item => item.id));
+  const seen = new Set<string>();
+  const result: ReceiptItemPrice[] = [];
+  let total = 0;
+  for (const row of value) {
+    if (!row || typeof row.id !== "string" || !expected.has(row.id) || seen.has(row.id)) return null;
+    const amount = row.amountCents === undefined ? null : row.amountCents;
+    if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0 || amount > 5_000_000)) return null;
+    seen.add(row.id);
+    total += amount ?? 0;
+    if (total > 5_000_000) return null;
+    result.push({ id: row.id, amountCents: amount });
+  }
+  if (total !== itemTotalCents) return null;
+  return result.sort((a, b) => a.id.localeCompare(b.id));
+}
