@@ -1,8 +1,8 @@
 import { logDiagnostic, setDiagnosticOrder } from "../utils/operationalDiagnostics";
-import { validReceiptItems, sameReceiptItems, receiptItemsFingerprint } from "../services/receiptItems.service";
+import { validReceiptItems, sameReceiptItems, receiptItemsFingerprint, normalizeReceiptItemPrices } from "../services/receiptItems.service";
 import { assertNoSyntheticReceipt } from "../services/syntheticOrderSafety.service";
 import { Request, Response } from "express";
-import { OrderStatus, UserRole } from "@prisma/client";
+import { OrderStatus, UserRole, Prisma } from "@prisma/client";
 import { sendCustomerOrderNotification } from "../services/customerOrderNotification.service";
 import { prisma } from "../lib/prisma";
 import {
@@ -89,6 +89,16 @@ export const createOrUpdateReceiptController = async (
   }
   const itemsFingerprint = user.role === UserRole.DRIVER && expectedItems !== undefined
     ? receiptItemsFingerprint(expectedItems) : null;
+  const rawPrices = req.body.itemPrices;
+  const itemPrices = rawPrices === undefined ? null :
+    (user.role === UserRole.DRIVER && expectedItems !== undefined
+      ? normalizeReceiptItemPrices(rawPrices, expectedItems, toCents(itemTotal)) : null);
+  if (rawPrices !== undefined && itemPrices === null) {
+    res.status(400).json({ success: false, code: "INVALID_RECEIPT_PRICES",
+      message: "Item prices must match the reviewed order items and merchandise total." });
+    return;
+  }
+  const storedItemPrices = itemPrices === null ? Prisma.DbNull : itemPrices;
   const notes = req.body.notes ? String(req.body.notes) : null;
 
   if (!orderId) {
@@ -159,7 +169,7 @@ export const createOrUpdateReceiptController = async (
       }
       const receipt = await tx.digitalReceipt.upsert({
         where: { orderId },
-        update: { itemTotal, deliveryCharge, taxOrFees, grandTotal, notes, itemsFingerprint },
+        update: { itemTotal, deliveryCharge, taxOrFees, grandTotal, notes, itemsFingerprint, itemPrices: storedItemPrices },
         create: {
           orderId,
           receiptNumber: `SS-${order.orderNumber}`,
@@ -169,7 +179,8 @@ export const createOrUpdateReceiptController = async (
           taxOrFees,
           grandTotal,
           notes,
-          itemsFingerprint
+          itemsFingerprint,
+          itemPrices: storedItemPrices
         }
       });
 
@@ -237,7 +248,7 @@ export const createOrUpdateReceiptController = async (
 
     const receipt = await tx.digitalReceipt.upsert({
       where: { orderId },
-      update: { itemTotal, deliveryCharge, taxOrFees, grandTotal, notes, itemsFingerprint },
+      update: { itemTotal, deliveryCharge, taxOrFees, grandTotal, notes, itemsFingerprint, itemPrices: storedItemPrices },
       create: {
         orderId,
         receiptNumber: `SS-${order.orderNumber}`,
@@ -247,7 +258,8 @@ export const createOrUpdateReceiptController = async (
         taxOrFees,
         grandTotal,
         notes,
-        itemsFingerprint
+        itemsFingerprint,
+          itemPrices: storedItemPrices
       }
     });
 
