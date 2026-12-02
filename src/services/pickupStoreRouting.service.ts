@@ -91,6 +91,7 @@ export type PickupStoreCandidate = {
   googleBusinessStatus: string | null;
   regularOpeningHours: Prisma.JsonValue | null;
   currentOpeningHours: Prisma.JsonValue | null;
+  currentHoursUpdatedAt?: Date | null;
   manualHoursOverride: Prisma.JsonValue | null;
 };
 
@@ -634,7 +635,15 @@ export const evaluatePickupStoreEligibility = (
   );
   if (manual) return manual;
 
-  const current = evaluateGoogleHours(
+  // Google current hours cover the fetch date and the following six local days.
+  // Never reuse last week’s holiday hours during the second week of the refresh cycle.
+  const fetched = store.currentHoursUpdatedAt;
+  const localDay = (date: Date) => {
+    const p = getLocalDateParts(date);
+    return Date.UTC(p.year, p.month - 1, p.day);
+  };
+  const dayOffset = fetched ? (localDay(projectedArrivalAt) - localDay(fetched)) / 86400000 : null;
+  const current = dayOffset !== null && (dayOffset < 0 || dayOffset >= 7) || fetched === null ? null : evaluateGoogleHours(
     projectedArrivalAt,
     bufferedArrivalAt,
     store.currentOpeningHours,
