@@ -237,14 +237,6 @@ const installAllocationHarness = (t, options) => {
         findMany: async () => drivers.map((driver) => ({ ...driver }))
       },
       order: {
-        count: async ({ where }) => {
-          assert.ok(driverLocks.has(where.assignedDriverId), "workload read requires driver lock");
-          assert.deepEqual(where.orderStatus.notIn, [OrderStatus.DELIVERED, OrderStatus.CANCELLED]);
-          return [...orderRows.values()].filter(order =>
-            order.assignedDriverId === where.assignedDriverId &&
-            !where.orderStatus.notIn.includes(order.orderStatus)
-          ).length;
-        },
         updateMany: async ({ where, data }) => {
           const order = orderRows.get(where.id);
           if (
@@ -566,7 +558,7 @@ test("continuous movement stops after three route calculations without assignmen
   assert.equal(held.attempt, 3);
 });
 
-test("location retry rechecks Rob's capacity before assignment", async t => {
+test("location retry preserves Rob priority when workload grows", async t => {
   const harness = installAllocationHarness(t, {
     orders: [autoDispatchOrder("order-a", 101), ...robWorkload(3)],
     drivers: [allocationDriver(ROB_ID, "Rob", 43.51)],
@@ -581,9 +573,10 @@ test("location retry rechecks Rob's capacity before assignment", async t => {
     }
   });
   const result = await autoDispatchCreatedOrderWithPickupPlan("order-a");
-  assert.equal(result.reason, "NO_ROUTEABLE_DRIVERS");
+  assert.equal(result.reason, "DISPATCHED");
+  assert.equal(result.driverId, ROB_ID);
   assert.equal(harness.getRouteFetchCount(), 2);
-  assert.equal(harness.orderRows.get("order-a").assignedDriverId, null);
+  assert.equal(harness.orderRows.get("order-a").assignedDriverId, ROB_ID);
 });
 
 test("location retry stops when auto-dispatch is disabled", async t => {
@@ -663,7 +656,7 @@ const robWorkload = (count) => Array.from({ length: count }, (_, index) =>
   })
 );
 
-for (const count of [0, 1, 2, 3, 4, 5]) {
+for (const count of [0, 1, 2, 3, 4, 5, 10, 25]) {
   test("Rob priority with " + count + " unfinished calls", async t => {
     const harness = installAllocationHarness(t, {
       orders: [autoDispatchOrder("new", 101), ...robWorkload(count)],
@@ -671,23 +664,23 @@ for (const count of [0, 1, 2, 3, 4, 5]) {
       routeDurations: directRouteDurations(600, 60)
     });
     const result = await autoDispatchCreatedOrderWithPickupPlan("new");
-    assert.equal(result.driverId, count < 4 ? ROB_ID : "other");
+    assert.equal(result.driverId, ROB_ID);
     assert.equal(harness.orderRows.get("new").orderStatus, OrderStatus.DISPATCHED);
   });
 }
 
-test("Rob at capacity is excluded even when closest and order waits if alone", async t => {
+test("Rob receives another call when already above the old cap and alone", async t => {
   installAllocationHarness(t, {
     orders: [autoDispatchOrder("new", 101), ...robWorkload(4)],
     drivers: [allocationDriver(ROB_ID, "Rob", 43.51)],
     routeDurations: directRouteDurations(30, 600)
   });
   const result = await autoDispatchCreatedOrderWithPickupPlan("new");
-  assert.equal(result.dispatched, false);
-  assert.equal(result.reason, "NO_ROUTEABLE_DRIVERS");
+  assert.equal(result.dispatched, true);
+  assert.equal(result.driverId, ROB_ID);
 });
 
-test("completed and cancelled calls free Rob capacity immediately", async t => {
+test("completed and cancelled calls do not change Rob priority", async t => {
   const existing = robWorkload(5);
   existing[0].orderStatus = OrderStatus.DELIVERED;
   existing[1].orderStatus = OrderStatus.CANCELLED;
@@ -699,7 +692,7 @@ test("completed and cancelled calls free Rob capacity immediately", async t => {
   assert.equal((await autoDispatchCreatedOrderWithPickupPlan("new")).driverId, ROB_ID);
 });
 
-test("concurrent calls share only Rob's last free slot", async t => {
+test("concurrent calls both go to Rob across the former cap", async t => {
   const harness = installAllocationHarness(t, {
     orders: [autoDispatchOrder("new-a", 101), autoDispatchOrder("new-b", 102), ...robWorkload(3)],
     drivers: [allocationDriver(ROB_ID, "Rob", 43.51), allocationDriver("other", "Other", 43.52)],
@@ -710,8 +703,8 @@ test("concurrent calls share only Rob's last free slot", async t => {
     autoDispatchCreatedOrderWithPickupPlan("new-a"),
     autoDispatchCreatedOrderWithPickupPlan("new-b")
   ]);
-  assert.deepEqual(results.map(result => result.driverId).sort(), [ROB_ID, "other"].sort());
-  assert.equal([...harness.orderRows.values()].filter(order => order.assignedDriverId === ROB_ID).length, 4);
+  assert.ok(results.every(result => result.dispatched && result.driverId === ROB_ID));
+  assert.equal([...harness.orderRows.values()].filter(order => order.assignedDriverId === ROB_ID).length, 5);
 });
 
 test("Rob signing out before allocation falls back to another driver", async t => {
@@ -724,7 +717,7 @@ test("Rob signing out before allocation falls back to another driver", async t =
   assert.equal((await autoDispatchCreatedOrderWithPickupPlan("new")).driverId, "other");
 });
 
-test("disabling temporary priority restores closest-driver allocation without Rob cap", async t => {
+test("disabling Rob priority restores closest-driver allocation", async t => {
   replaceForTest(t, process.env, "AUTO_DISPATCH_ROB_PRIORITY_ENABLED", "false");
   installAllocationHarness(t, {
     orders: [autoDispatchOrder("new", 101), ...robWorkload(4)],
