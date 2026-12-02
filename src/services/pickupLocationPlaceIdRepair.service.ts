@@ -218,6 +218,6 @@ export const repairUnresolvedPickupLocationPlaceIds = async (): Promise<void> =>
     }
   }
 
-  // Unresolved stores are looked up by the weekly hours refresher. Do not spend
+  // Unresolved stores are looked up by the 14-day hours refresher. Do not spend
   // another Google Text Search on every deployment/startup for an unresolved ID.
 };
