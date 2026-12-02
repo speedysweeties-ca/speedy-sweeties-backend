@@ -575,6 +575,7 @@ model OrderItem {
 
 model DigitalReceipt {
   itemsFingerprint String?
+  itemPrices       Json?
   id               String  @id @default(uuid())
   receiptNumber    String  @unique
 
