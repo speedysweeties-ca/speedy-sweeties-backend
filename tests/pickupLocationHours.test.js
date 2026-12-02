@@ -16,27 +16,27 @@ const location = {
   longitude: -80.2670
 };
 
-test("regular hours are due every 7 days in the same request as current hours", () => {
+test("regular hours are due every 14 days in the same request as current hours", () => {
   const now = new Date("2026-09-08T12:00:00.000Z");
   assert.equal(isHoursRefreshDue(null, REGULAR_HOURS_REFRESH_MS, now), true);
   assert.equal(
-    isHoursRefreshDue(new Date("2026-09-02T12:00:00.000Z"), REGULAR_HOURS_REFRESH_MS, now),
+    isHoursRefreshDue(new Date("2026-08-26T12:00:00.000Z"), REGULAR_HOURS_REFRESH_MS, now),
     false
   );
   assert.equal(
-    isHoursRefreshDue(new Date("2026-09-01T12:00:00.000Z"), REGULAR_HOURS_REFRESH_MS, now),
+    isHoursRefreshDue(new Date("2026-08-25T12:00:00.000Z"), REGULAR_HOURS_REFRESH_MS, now),
     true
   );
 });
 
-test("current hours are due every 7 days", () => {
+test("current hours are due every 14 days", () => {
   const now = new Date("2026-09-08T12:00:00.000Z");
   assert.equal(
-    isHoursRefreshDue(new Date("2026-09-02T12:00:00.000Z"), CURRENT_HOURS_REFRESH_MS, now),
+    isHoursRefreshDue(new Date("2026-08-26T12:00:00.000Z"), CURRENT_HOURS_REFRESH_MS, now),
     false
   );
   assert.equal(
-    isHoursRefreshDue(new Date("2026-09-01T12:00:00.000Z"), CURRENT_HOURS_REFRESH_MS, now),
+    isHoursRefreshDue(new Date("2026-08-25T12:00:00.000Z"), CURRENT_HOURS_REFRESH_MS, now),
     true
   );
 });
@@ -90,7 +90,8 @@ const { prisma } = require('../dist/lib/prisma');
 const { env } = require('../dist/config/env');
 const { refreshPickupLocationHours } = require('../dist/services/pickupLocationHours.service');
 
-test('weekly full-hours refresh claims once across concurrent runs, failures, restarts and forced calls', async t => {
+test('14-day full-hours refresh claims once across concurrent runs, failures, restarts and forced calls', async t => {
+  replaceForTest(t, require("../dist/services/googleEnterpriseUsage.service"), "recordEnterpriseHoursAttempt", async () => 1);
   const oldKey = env.GOOGLE_PLACES_API_KEY; env.GOOGLE_PLACES_API_KEY = 'synthetic-only';
   t.after(()=>{env.GOOGLE_PLACES_API_KEY=oldKey;});
   const row = { ...location, id:'synthetic-store', googlePlaceId:'synthetic-place',
@@ -113,13 +114,13 @@ test('weekly full-hours refresh claims once across concurrent runs, failures, re
   assert.equal(row.regularHoursUpdatedAt.getTime(), start.getTime());
   assert.equal(row.currentHoursUpdatedAt.getTime(), start.getTime());
   await refreshPickupLocationHours({now:new Date('2026-11-04T08:00:00Z'),forceRegular:true,forceCurrent:true});
-  await refreshPickupLocationHours({now:new Date('2026-11-10T07:59:59Z')});
+  await refreshPickupLocationHours({now:new Date('2026-11-17T07:59:59Z')});
   assert.equal(calls,1);
   fail=true;
-  await refreshPickupLocationHours({now:new Date('2026-11-10T08:00:00Z')});
-  await refreshPickupLocationHours({now:new Date('2026-11-11T08:00:00Z')});
+  await refreshPickupLocationHours({now:new Date('2026-11-17T08:00:00Z')});
+  await refreshPickupLocationHours({now:new Date('2026-11-18T08:00:00Z')});
   assert.equal(calls,2);
   assert.equal(row.regularHoursUpdatedAt.getTime(), start.getTime());
-  await refreshPickupLocationHours({now:new Date('2026-11-17T08:00:00Z')});
+  await refreshPickupLocationHours({now:new Date('2026-12-01T08:00:00Z')});
   assert.equal(calls,3);
 });

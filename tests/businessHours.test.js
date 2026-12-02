@@ -68,6 +68,7 @@ test('daily slot is 03:00 Toronto across both DST changes and year boundary', ()
 
 function harness(t) {
   const rows = new Map(); let calls = 0; let fail = false;
+  replaceForTest(t, require("../dist/services/googleEnterpriseUsage.service"), "recordEnterpriseHoursAttempt", async () => 1);
   const oldKey = env.GOOGLE_PLACES_API_KEY, oldId = env.GOOGLE_PLACE_ID;
   env.GOOGLE_PLACES_API_KEY = 'synthetic-only'; env.GOOGLE_PLACE_ID = 'synthetic-place';
   t.after(() => { env.GOOGLE_PLACES_API_KEY = oldKey; env.GOOGLE_PLACE_ID = oldId; });

@@ -767,3 +767,16 @@ test("equal-duration sequential routes use a deterministic pickup sequence", () 
     ["BEER_STORE", "LCBO"]
   );
 });
+
+test("expired pickup special hours fall back to regular hours on day eight", () => {
+  const store = baseStore({
+    currentHoursUpdatedAt: new Date("2026-09-01T12:00:00Z"),
+    currentOpeningHours: {periods: []}
+  });
+  const beforeExpiry = evaluatePickupStoreEligibility(store, new Date("2026-09-01T16:00:00Z"));
+  assert.equal(beforeExpiry.eligible, false);
+  assert.equal(beforeExpiry.hoursSource, "CURRENT");
+  const expired = evaluatePickupStoreEligibility(store, torontoTime(12,0));
+  assert.equal(expired.eligible, true);
+  assert.equal(expired.hoursSource, "REGULAR");
+});
