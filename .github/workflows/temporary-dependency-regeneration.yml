@@ -1,0 +1,27 @@
+name: Temporary dependency lock regeneration
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regenerate:
+    if: github.head_ref == 'fix/biweekly-google-hours-usage-alert'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.1'
+      - name: Regenerate only affected dependency locks
+        shell: bash
+        run: |
+          cp package-lock.json /tmp/old-lock.json
+          node -e 'const fs=require("fs");const p=require("./package.json");p.overrides["google-gax@5"]["rimraf@5"].glob["."]="14.0.6";fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n")'
+          npm update websocket-driver fast-xml-parser --package-lock-only --ignore-scripts --no-fund --no-audit
+          npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+          node -e 'const a=require("/tmp/old-lock.json"),b=require("./package-lock.json");const changed=Object.fromEntries(Object.entries(b.packages).filter(([k,v])=>JSON.stringify(a.packages[k])!==JSON.stringify(v)));const removed=Object.keys(a.packages).filter(k=>!(k in b.packages));console.log("LOCK_DELTA:"+JSON.stringify({changed,removed}));'
+          npm audit --omit=dev --audit-level=high
