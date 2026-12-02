@@ -17,12 +17,10 @@ When Auto Dispatch is enabled, the service:
 4. Requests one traffic-aware Google Routes matrix from every eligible
    driver's current location directly to the customer's delivery address.
 5. While `AUTO_DISPATCH_ROB_PRIORITY_ENABLED` is enabled (default), gives the
-   verified Rob Driver account first priority below four unfinished assigned
-   orders. Counts every assigned non-DELIVERED/non-CANCELLED order, regardless
-   of assignment source. At four or more, excludes Rob from automatic allocation
-   and selects another eligible driver; no alternative leaves the order unassigned.
-   Below four again, priority resumes. Set the environment flag to `false` to
-   restore ordinary selection, including Rob without a special cap.
+   verified Rob Driver account first priority whenever eligible, without any
+   unfinished-order limit. If Rob is offline or otherwise ineligible, normal
+   closest-driver allocation applies. Set the environment flag to `false` to
+   restore ordinary closest-driver selection including Rob.
    Otherwise selects the shortest drive time. Distance and stable driver identity are
    used only to break equal-time ties.
 6. Rechecks the setting, order, driver presence, and unchanged GPS coordinates
@@ -30,8 +28,8 @@ When Auto Dispatch is enabled, the service:
    remains eligible even when its timestamp changes. If an otherwise eligible
    driver's coordinates changed during routing, releases the transaction and
    recalculates from fresh driver locations before selecting a driver. This is
-   limited to three total attempts; each repeats eligibility and Rob's locked
-   workload check. Persistent movement leaves the order unassigned for staff.
+   limited to three total attempts; each repeats driver eligibility checks.
+   Persistent movement leaves the order unassigned for staff.
 7. Transitions the order from `PLACED` to `DISPATCHED` with
    `dispatchSource = AUTO` and clears any stale assigned pickup stops.
 
@@ -54,11 +52,10 @@ driver. Concurrent attempts for the same order therefore commit one assignment
 and schedule one notification.
 
 There is no global advisory lock. When Rob is a candidate, the transaction takes
-his existing assignable-driver row lock before counting active orders and holds
-it through assignment. This serializes his capacity decisions, including against
-manual assignment's shared driver lock. Concurrent automatic requests cannot
-both consume the fourth slot. Manual assignment remains unrestricted and can
-take Rob above four; subsequent automatic requests exclude him until below four.
+his existing assignable-driver row lock and holds it through assignment to
+recheck eligibility, using the same lock order as manual assignment.
+Concurrent automatic requests for different orders can both assign Rob
+regardless of workload. Manual assignment remains unrestricted.
 Other drivers keep the existing closest-driver behavior without workload caps.
 
 ## Deferred behavior
