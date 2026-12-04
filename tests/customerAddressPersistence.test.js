@@ -198,6 +198,7 @@ const installOrderCreationDatabase = (t, initialCustomer = null) => {
         create: async () => ({ id: "catalog-item", pickupType: "OTHER" })
       },
       orderItem: {
+        findMany: async () => [],
         deleteMany: async () => ({ count: 0 }),
         create: async () => ({ id: "order-item" })
       },
