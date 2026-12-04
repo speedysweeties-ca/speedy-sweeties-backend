@@ -1082,9 +1082,44 @@ export const updateOrderDetailsController = async (
     const updatedItems: UpdateOrderItemInput[] = [...requestedItems];
     if (includeWelcomeFlyer) updatedItems.push(welcomeFlyerItem());
 
-    await tx.orderItem.deleteMany({
-      where: { orderId: id }
+    // Read after acquiring the same lock used by receipt writes. Preserve the
+    // identity of unchanged rows, including on address/notes-only edits.
+    // With no row IDs in older dispatcher requests, ambiguous duplicate groups
+    // whose count changed must be replaced rather than guessing which survived.
+    const existingItems = await tx.orderItem.findMany({
+      where: { orderId: id }, orderBy: { id: "asc" }
     });
+    const identityKey = (name: string, quantity: number) => JSON.stringify([name, quantity]);
+    const existingByKey = new Map<string, typeof existingItems>();
+    for (const row of existingItems) {
+      const key = identityKey(row.name, row.quantity);
+      const group = existingByKey.get(key) ?? [];
+      group.push(row);
+      existingByKey.set(key, group);
+    }
+    const incomingCounts = new Map<string, number>();
+    for (const item of updatedItems) {
+      if (!item.name) continue;
+      const key = identityKey(item.name.trim(), isWelcomeFlyerItem(item) ? 1 : item.quantity || 1);
+      incomingCounts.set(key, (incomingCounts.get(key) ?? 0) + 1);
+    }
+    const retainedIds = new Set<string>();
+    const persistItem = async (data: { orderId: string; itemCatalogId: string | null; name: string; quantity: number; price: number }) => {
+      const key = identityKey(data.name, data.quantity);
+      const group = existingByKey.get(key);
+      const existingCount = group?.length ?? 0;
+      // Match unchanged groups one-to-one; never transfer a price to a changed row.
+      const match = group && existingCount === incomingCounts.get(key)
+        ? group.find(row => !retainedIds.has(row.id)) : undefined;
+      if (match) {
+        retainedIds.add(match.id);
+        await tx.orderItem.update({ where: { id: match.id }, data: {
+          itemCatalogId: data.itemCatalogId, name: data.name, quantity: data.quantity, price: data.price
+        } });
+      } else {
+        await tx.orderItem.create({ data });
+      }
+    };
 
     const orderItemPickupTypes: Array<string | null | undefined> = [];
 
@@ -1092,8 +1127,8 @@ export const updateOrderDetailsController = async (
       if (!item.name) continue;
 
       if (isWelcomeFlyerItem(item)) {
-        await tx.orderItem.create({ data: { orderId: id, itemCatalogId: null,
-          name: item.name, quantity: 1, price: 0 } });
+        await persistItem({ orderId: id, itemCatalogId: null,
+          name: item.name, quantity: 1, price: 0 });
         continue;
       }
 
@@ -1115,15 +1150,17 @@ export const updateOrderDetailsController = async (
 
       orderItemPickupTypes.push(catalogItem.pickupType);
 
-      await tx.orderItem.create({
-        data: {
-          orderId: id,
-          itemCatalogId: catalogItem.id,
-          name: item.name.trim(),
-          quantity: item.quantity || 1,
-          price: getItemPrice(item)
-        }
+      await persistItem({
+        orderId: id,
+        itemCatalogId: catalogItem.id,
+        name: item.name.trim(),
+        quantity: item.quantity || 1,
+        price: getItemPrice(item)
       });
+    }
+    const removedIds = existingItems.filter(row => !retainedIds.has(row.id)).map(row => row.id);
+    if (removedIds.length) {
+      await tx.orderItem.deleteMany({ where: { orderId: id, id: { in: removedIds } } });
     }
 
     const pickupRouting = summarizePickupRouting(orderItemPickupTypes);
