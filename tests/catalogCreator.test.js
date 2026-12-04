@@ -38,12 +38,15 @@ const response = () => ({
   json(value) { this.body = value; return this; }
 });
 
-const installOrderDatabase = (t, existingItem = null, lockedStatus = null) => {
+const installOrderDatabase = (t, existingItem = null, lockedStatus = null, initialRows = []) => {
   const catalog = existingItem ? [{ ...existingItem }] : [];
+  const rows = initialRows.map(row => ({ ...row }));
+  let nextRow = 0;
   let order = {
-    ...body, id: "order-1", orderStatus: "PLACED", items: [],
+    ...body, id: "order-1", customerId: "customer-1", orderStatus: "PLACED", items: [],
     createdByUserId: "original-order-author"
   };
+  order.items = rows;
   const customer = { id: "customer-1", recurringDriverNotes: null };
   const tx = {
     systemSetting: { findUnique: async () => null },
@@ -62,7 +65,7 @@ const installOrderDatabase = (t, existingItem = null, lockedStatus = null) => {
       findFirst: async () => null,
       create: async ({ data }) => (order = { id: "order-1", items: [], ...data }),
       update: async ({ data }) => (order = { ...order, ...data }),
-      findUniqueOrThrow: async () => ({ ...order, items: [] })
+      findUniqueOrThrow: async () => ({ ...order, items: rows.map(row => ({ ...row })) })
     },
     itemCatalog: {
       findFirst: async ({ where }) => catalog.find(item => item.normalizedName === where.normalizedName),
@@ -72,7 +75,26 @@ const installOrderDatabase = (t, existingItem = null, lockedStatus = null) => {
         return item;
       }
     },
-    orderItem: { create: async () => ({}), deleteMany: async () => ({ count: 1 }) }
+    orderItem: {
+      findMany: async () => rows.map(row => ({ ...row })).sort((a, b) => a.id.localeCompare(b.id)),
+      create: async ({ data }) => {
+        const row = { id: `new-row-${++nextRow}`, ...data };
+        rows.push(row);
+        return row;
+      },
+      update: async ({ where, data }) => {
+        const row = rows.find(row => row.id === where.id);
+        assert.ok(row);
+        return Object.assign(row, data);
+      },
+      deleteMany: async ({ where }) => {
+        const before = rows.length;
+        for (let i = rows.length - 1; i >= 0; i--) {
+          if (where.id.in.includes(rows[i].id)) rows.splice(i, 1);
+        }
+        return { count: before - rows.length };
+      }
+    }
   };
   replaceForTest(t, prisma, "$transaction", async callback => callback(tx));
   replaceForTest(t, prisma.customer, "findFirst", async () => customer);
@@ -192,3 +214,50 @@ for (const status of ["DELIVERED", "CANCELLED"]) {
     assert.equal(catalog.length, 0);
   });
 }
+
+test("dispatcher edits preserve receipt identity for unchanged rows and reorderings", async t => {
+  const { receiptItemsFingerprint } = require("../dist/services/receiptItems.service");
+  const rows = [
+    { id: "saved-a", name: "Example item", quantity: 1, price: 0 },
+    { id: "saved-b", name: "Other item", quantity: 2, price: 0 }
+  ];
+  installOrderDatabase(t, null, null, rows);
+  const res = response();
+  await updateOrderDetailsController({ params: { id: "order-1" }, body: {
+    ...body, additionalNotes: "New delivery instructions", items: [
+      { name: "Other item", quantity: 2 }, { name: "Example item", quantity: 1 }
+    ]
+  } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(receiptItemsFingerprint(res.body.order.items), receiptItemsFingerprint(rows));
+});
+
+test("changed quantities and removed rows invalidate only their own identities", async t => {
+  const rows = [
+    { id: "saved-a", name: "Example item", quantity: 1, price: 0 },
+    { id: "saved-b", name: "Other item", quantity: 2, price: 0 },
+    { id: "saved-c", name: "Removed item", quantity: 1, price: 0 }
+  ];
+  installOrderDatabase(t, null, null, rows);
+  const res = response();
+  await updateOrderDetailsController({ params: { id: "order-1" }, body: {
+    ...body, items: [{ name: "Example item", quantity: 1 }, { name: "Other item", quantity: 3 }]
+  } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.order.items.length, 2);
+  assert.equal(res.body.order.items.find(row => row.name === "Example item").id, "saved-a");
+  assert.notEqual(res.body.order.items.find(row => row.name === "Other item").id, "saved-b");
+  assert.ok(!res.body.order.items.some(row => row.id === "saved-c"));
+});
+
+test("duplicate rows with changed counts do not inherit ambiguous receipt identities", async t => {
+  installOrderDatabase(t, null, null, [
+    { id: "saved-a", name: "Example item", quantity: 1, price: 0 },
+    { id: "saved-b", name: "Example item", quantity: 1, price: 0 }
+  ]);
+  const res = response();
+  await updateOrderDetailsController({ params: { id: "order-1" }, body }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.order.items.length, 1);
+  assert.match(res.body.order.items[0].id, /^new-row-/);
+});
