@@ -43,7 +43,7 @@ const installOrderDatabase = (t, existingItem = null, lockedStatus = null, initi
   const rows = initialRows.map(row => ({ ...row }));
   let nextRow = 0;
   let order = {
-    ...body, id: "order-1", orderStatus: "PLACED", items: [],
+    ...body, id: "order-1", customerId: "customer-1", orderStatus: "PLACED", items: [],
     createdByUserId: "original-order-author"
   };
   order.items = rows;
