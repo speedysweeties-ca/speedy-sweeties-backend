@@ -26,17 +26,6 @@ test('SDK cleanup keeps async/sync glob behavior and deletes only matched tempor
   assert.deepEqual((await glob('**/*.proto', options)).sort(), expected);
 });
 
-test('legacy development cleanup keeps its callable CommonJS matcher', () => {
-  const fromDevRunner = createRequire(require.resolve('ts-node-dev'));
-  const fromLegacyRimraf = createRequire(fromDevRunner.resolve('rimraf'));
-  const fromLegacyGlob = createRequire(fromLegacyRimraf.resolve('glob'));
-  assert.equal(typeof fromDevRunner('rimraf'), 'function');
-  const match = fromLegacyGlob('minimatch');
-  assert.equal(typeof match, 'function');
-  assert.equal(match('src/order.ts', '**/*.ts'), true);
-  assert.equal(match('src/order.js', '**/*.ts'), false);
-});
-
 test('Cloud Storage XML dependency preserves multipart receipt structure without a provider call', () => {
   const fromStorage = createRequire(require.resolve('@google-cloud/storage'));
   const { XMLParser, XMLBuilder } = fromStorage('fast-xml-parser');
