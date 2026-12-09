@@ -4,16 +4,15 @@ import { prisma } from "../lib/prisma";
 import { BND_POLL_MS, BndPendingOrder, BndStatus } from "../integrations/bnd/monitor";
 import { getBndMonitorStatus } from "./bndOrderMonitor.service";
 
-export const BND_EMAIL_RECIPIENT = "rstubbings@hotmail.com";
-// Keep the optional copy address in private service configuration.
-export const getBndEmailRecipients = (copyTo = env.BND_EMAIL_COPY_TO): string[] => {
-  const copy = copyTo.trim();
-  // Invalid optional configuration must not interrupt the original alerts.
-  if (!z.string().email().safeParse(copy).success || copy.toLowerCase() === BND_EMAIL_RECIPIENT) {
-    return [BND_EMAIL_RECIPIENT];
-  }
-  return [BND_EMAIL_RECIPIENT, copy];
+// Keep the existing privately configured Gmail mailbox as the sole recipient.
+// Retain the legacy configuration name so no address or secret needs moving.
+export const getBndEmailRecipients = (recipient = env.BND_EMAIL_COPY_TO): string[] => {
+  const address = recipient.trim();
+  return z.string().email().safeParse(address).success ? [address] : [];
 };
+const bndEmailConfigured = () => Boolean(
+  env.RESEND_API_KEY.trim() && env.UNDISPATCHED_ALERT_FROM.trim() && getBndEmailRecipients().length
+);
 export const BND_EMAIL_SETTING_KEY = "bndEmailAlertsEnabled";
 const CLAIM_MS = 2 * 60_000;
 // Resend retains idempotency keys for 24 hours. Stop ambiguous retries before
@@ -28,7 +27,7 @@ export const getBndEmailEnabled = async (): Promise<boolean> => {
 export const getBndEmailSettings = async () => ({
   enabled: await getBndEmailEnabled(),
   recipient: getBndEmailRecipients().join(", "),
-  configured: Boolean(env.RESEND_API_KEY.trim() && env.UNDISPATCHED_ALERT_FROM.trim()),
+  configured: bndEmailConfigured(),
 });
 
 export const saveBndEmailEnabled = async (enabled: boolean) => {
@@ -85,6 +84,8 @@ export const bndEmailFailureReason = (error: unknown): string =>
 async function sendBndMessageWithResend(message: {
   idempotencyKey: string; subject: string; text: string;
 }, options: ResendOptions): Promise<void> {
+  const recipients = getBndEmailRecipients();
+  if (!recipients.length) throw new BndEmailProviderError("recipient_not_configured");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   timeout.unref();
@@ -96,7 +97,7 @@ async function sendBndMessageWithResend(message: {
         "Idempotency-Key": message.idempotencyKey,
       },
       body: JSON.stringify({
-        from: options.from, to: getBndEmailRecipients(),
+        from: options.from, to: recipients,
         subject: message.subject, text: message.text,
       }),
     });
@@ -195,7 +196,7 @@ export function createBndEmailProcessor(options: {
 }
 
 export function startBndEmailAlertMonitor(): () => void {
-  if (!env.RESEND_API_KEY.trim() || !env.UNDISPATCHED_ALERT_FROM.trim()) return () => {};
+  if (!bndEmailConfigured()) return () => {};
   void sendBndEmailRoutingCheck(env.BND_EMAIL_ROUTING_CHECK_AT, {
     apiKey: env.RESEND_API_KEY, from: env.UNDISPATCHED_ALERT_FROM,
   }).then(sent => {
