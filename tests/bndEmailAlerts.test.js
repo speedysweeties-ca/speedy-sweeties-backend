@@ -91,11 +91,23 @@ test("a database failure after provider acceptance retries the same email identi
   assert.equal(h.errors.length, 1);
 });
 
-test("optional copy validates one address and preserves the primary recipient", () => {
-  for (const copy of ["", "  ", "bad-address", "one@example.invalid,two@example.invalid", "RSTUBBINGS@HOTMAIL.COM"]) {
-    assert.deepEqual(getBndEmailRecipients(copy), ["rstubbings@hotmail.com"]);
+test("B&D uses only the configured mailbox and never falls back to Hotmail", () => {
+  for (const recipient of ["", "  ", "bad-address", "one@example.invalid,two@example.invalid"]) {
+    assert.deepEqual(getBndEmailRecipients(recipient), []);
   }
-  assert.deepEqual(getBndEmailRecipients(" copy@example.invalid "), ["rstubbings@hotmail.com", "copy@example.invalid"]);
+  assert.deepEqual(getBndEmailRecipients(" recipient@example.invalid "), ["recipient@example.invalid"]);
+});
+
+test("missing or invalid recipient prevents provider requests", async t => {
+  const original = env.BND_EMAIL_COPY_TO;
+  t.after(() => { env.BND_EMAIL_COPY_TO = original; });
+  for (const recipient of ["", "bad-address", "one@example.invalid,two@example.invalid"]) {
+    env.BND_EMAIL_COPY_TO = recipient;
+    await assert.rejects(sendBndEmailWithResend({ id: "1", number: "1001" }, {
+      apiKey: "test-key", from: "alerts@example.invalid",
+      fetchImpl: async () => { assert.fail("must not contact provider without a valid recipient"); },
+    }), /recipient_not_configured/);
+  }
 });
 
 test("delivery checks require a fresh explicit timestamp and keep a stable clearly labelled request", async t => {
@@ -114,11 +126,14 @@ test("delivery checks require a fresh explicit timestamp and keep a stable clear
   assert.equal(requests[0].headers["Idempotency-Key"], requests[1].headers["Idempotency-Key"]);
   assert.equal(requests[0].body, requests[1].body);
   const body = JSON.parse(requests[0].body);
-  assert.deepEqual(body.to, ["rstubbings@hotmail.com", "copy@example.invalid"]);
+  assert.deepEqual(body.to, ["copy@example.invalid"]);
   assert.match(body.subject, /^TEST ONLY/); assert.match(body.text, /No order has been created/);
 });
 
-test("provider failures expose only HTTP status and fixed categories, never raw provider or database text", async () => {
+test("provider failures expose only HTTP status and fixed categories, never raw provider or database text", async t => {
+  const original = env.BND_EMAIL_COPY_TO;
+  t.after(() => { env.BND_EMAIL_COPY_TO = original; });
+  env.BND_EMAIL_COPY_TO = "recipient@example.invalid";
   for (const [status, message, expected] of [
     [403, "You can only send testing emails to PRIVATE@example.invalid", "testing_sender_restriction"],
     [403, "The PRIVATE domain is not verified", "unverified_sender_domain"],
@@ -142,7 +157,7 @@ test("provider failures expose only HTTP status and fixed categories, never raw 
   assert.deepEqual(reasons, ["delivery unconfirmed"]);
 });
 
-test("provider requests include the configured copy, carry no customer data, and use a stable idempotency key", async t => {
+test("provider requests use only the configured recipient, carry no customer data, and use a stable idempotency key", async t => {
   const originalCopy = env.BND_EMAIL_COPY_TO;
   t.after(() => { env.BND_EMAIL_COPY_TO = originalCopy; });
   env.BND_EMAIL_COPY_TO = "copy@example.invalid";
@@ -155,7 +170,7 @@ test("provider requests include the configured copy, carry no customer data, and
   const { url, init } = requests[0]; const body = JSON.parse(init.body);
   assert.equal(url, "https://api.resend.com/emails");
   assert.equal(init.redirect, "error"); assert.equal(init.method, "POST");
-  assert.deepEqual(body.to, ["rstubbings@hotmail.com", "copy@example.invalid"]);
+  assert.deepEqual(body.to, ["copy@example.invalid"]);
   assert.match(body.subject, /New B&D order to collect.*1001/);
   assert.doesNotMatch(init.body, /PRIVATE|customer|address|phone/i);
   assert.equal(init.headers["Idempotency-Key"], "bnd-waiting-order/1");
