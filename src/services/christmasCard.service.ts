@@ -1,13 +1,13 @@
 import type { Prisma } from "@prisma/client";
 
-// Existing verified account used by auto-dispatch; never trust a display name.
-export const CHRISTMAS_CARD_DRIVER_ID = "e400eba6-841c-4f89-918b-2426af11e76e";
 export const CHRISTMAS_CARD_YEAR = 2026;
 // Midnight America/Toronto (EST) at both boundaries.
 export const CHRISTMAS_CARD_START = Date.parse("2026-12-01T05:00:00Z");
 export const CHRISTMAS_CARD_END = Date.parse("2027-01-01T05:00:00Z");
 export function christmasCampaignActive(driverId: string, now: Date): boolean {
-  return driverId === CHRISTMAS_CARD_DRIVER_ID &&
+  // The driver-authenticated controller checks role; each lookup checks assignment.
+  // Card decisions are shared across all drivers for the customer/campaign.
+  return driverId.trim().length > 0 &&
     now.getTime() >= CHRISTMAS_CARD_START && now.getTime() < CHRISTMAS_CARD_END;
 }
 
