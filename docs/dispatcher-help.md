@@ -232,3 +232,38 @@ The tab reminds users not to include private customer details.
 Automated tests cover authentication, inactive/revoked sessions, role filtering,
 rate limits, input bounds, source validation, follow-up context, configuration
 errors, provider errors/timeouts, and permitted UI destinations.
+
+## Released-source review — 2026-12-07
+
+Reviewed main and live API `2a7dc4747f81d4e4014dacdb5b2093c84de5012b`
+against the November 30 help release (`3141399`). Live dispatcher
+`cbd6495f169c8f5f63fdda218b64e0f3355fd52a` has the same dispatcher subtree as
+current main. Both services track main with Auto-Deploy off. PR 93 is merged;
+open draft feature PRs 107 and 138 are excluded.
+
+Checked all 20 navigation destinations, role-restricted source coverage and the
+recent backend changes: receipt row prices/item identity, Rob's uncapped priority,
+Christmas-card API boundaries and fourteen-day pickup hours. Existing receipt/edit
+help already includes the released behavior; the Christmas-card API adds no
+Dispatcher controls. Correct instructions are preserved.
+
+Affected guides: `auto-dispatch` and `pickup-locations`. Refresh their review dates
+and add the missing explanation of the 750-attempt owner email warning, Pacific
+billing month, counter coverage, delivery uncertainty and absence of a usage cap.
+No rates, business policy, UI/theme, operational logic, dependency, schema,
+migration or environment changes. Publication requires an API-only release.
+Example questions: “Does the 750 warning stop Google requests?”, “Does Refresh
+Locations fetch new opening hours?”, and “Does Rob stop getting calls at four?”
+
+Release is held for separate dependency maintenance. Current audits report a low
+minimatch advisory through the production Firebase/google-gax tree; the full
+backend audit also reports a moderate development glob/rimraf chain. Dispatcher
+cross-spawn is an ESLint development dependency with critical/high Windows command
+injection advisories; its production-only audit is clear. These findings do not
+establish production exploitability. Do not broaden this help PR into dependency
+changes. Recheck current main, audits and exact-head CI before release.
+
+Read-only live/ready checks passed with database OK. The bounded Render error-log
+query from 05:00 UTC on December 7 returned no entries. Signed-in live help answers
+and source-navigation smoke checks remain unverified: no authorized staff session
+was available. Source/test coverage is not a live AI-answer check.
