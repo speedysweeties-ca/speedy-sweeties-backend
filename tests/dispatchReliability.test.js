@@ -142,3 +142,33 @@ test('deferred driver retry keeps the originating request and order outside its 
   assert(f.events.every(e => e.requestId === requestId && e.orderNumber === input.orderNumber));
   assert.equal(f.events.at(-1).outcome, 'provider_accepted');
 });
+
+test('Android alerts survive a stale foreground state without changing legacy notifications', async () => {
+  const { driverRegistration, shouldAlert } = require('../dist/utils/driverRegistration');
+  const { shouldNotifyAutoDispatchedDriver } = require('../dist/services/autoDispatchPickupPlan.service');
+  const registration = driverRegistration(input.token, 2);
+  const auto = { ...input, dispatched:true, driverIsOnline:true, driverFcmToken:registration, driverAppState:'FOREGROUND' };
+  assert.ok(shouldAlert(registration, 'FOREGROUND'));
+  assert.ok(shouldNotifyAutoDispatchedDriver(auto));
+  assert.equal(shouldNotifyAutoDispatchedDriver({...auto, driverIsOnline:false}), false);
+  assert.equal(shouldNotifyAutoDispatchedDriver({...auto, driverFcmToken:input.token}), false);
+  assert.equal(driverRegistration(input.token, undefined), input.token);
+  assert.equal(driverRegistration(registration, 2), null);
+  const sent = [];
+  const f = fixture({ send: async m => {
+    sent.push(m);
+    if (sent.length === 1) throw { code:'messaging/server-unavailable' };
+  }});
+  await f.notify({...input, token:registration, assignedAt:new Date(1234)});
+  f.scheduled[0].callback(); await flush();
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].token, input.token);
+  assert.equal(sent[0].notification, undefined);
+  assert.equal(sent[0].android.priority, 'high');
+  assert.equal(sent[0].data.orderId, input.orderId);
+  assert.equal(sent[0].data.driverId, input.driverId);
+  assert.ok(!JSON.stringify(sent[0]).includes(input.addressLine1));
+  assert.equal(sent[0].data.eventId, sent[1].data.eventId);
+  await f.notify({...input, token:registration, assignedAt:new Date(4321)});
+  assert.notEqual(sent[0].data.eventId, sent[2].data.eventId);
+});

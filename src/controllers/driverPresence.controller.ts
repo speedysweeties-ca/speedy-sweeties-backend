@@ -1,3 +1,4 @@
+import { driverRegistration } from "../utils/driverRegistration";
 import { Request, Response } from "express";
 import { prisma } from "../lib/prisma";
 import { recordSessionEvent } from "../services/staffSessionLog.service";
@@ -103,9 +104,7 @@ const getValidDriverFcmTokenFromRequest = (req: Request): string | null => {
     return null;
   }
 
-  const cleaned = rawToken.trim();
-
-  return cleaned ? cleaned : null;
+  return driverRegistration(rawToken, req.body?.driverAlertVersion);
 };
 
 export const setDriverOnlineController = async (
