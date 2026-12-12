@@ -1,7 +1,12 @@
 # Dispatch notifications and readiness
 
-Manual and automatic assignment use one driver notification service. Foreground
-drivers continue to use the existing order refresh/alarm behavior. Order polling,
+Manual and automatic assignment use one driver notification service. Android 1.11
+heartbeats advertise driverAlertVersion 2. The server stores android-alerts-v2|
+before the device token, removes it for Firebase and sends a high-priority data
+message regardless of app state. Legacy registrations keep foreground suppression.
+Each assignment timestamp and order ID identify one alert across provider retries.
+If rolling back, keep the registration decoder until marked registrations have
+been converted to raw tokens. Older app heartbeats automatically replace the marker. Order polling,
 B&D monitoring and customer notification flows are unchanged by this release.
 
 ## Notification outcomes
@@ -23,7 +28,7 @@ message, not that a phone displayed it.
   and abandon retries that require waiting more than two minutes. Ambiguous
   network errors and rate-limit errors do not get an application-level retry.
 - Before retrying, confirm the order is still DISPATCHED to the same active,
-  online driver with the same token and that the app is not foregrounded.
+  online driver with the same registration and assignment time. Only legacy registrations require a background app.
 - Android notification tags and APNs collapse IDs use the order ID; notifications
   expire after two minutes. The existing data type/orderNumber contract remains.
 - Retries are best-effort in-process timers, cancelled on shutdown. They are not
