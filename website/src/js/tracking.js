@@ -236,6 +236,10 @@
       }
       get("order").textContent = current.orderNumber ? "Order #" + current.orderNumber : "Your delivery";
       get("status").textContent = cancelled ? "Order cancelled. Please call dispatch if you have any questions." : stages[index][1] + " — " + stages[index][2];
+      const driverFirstName = typeof data.driver?.firstName === "string" ? data.driver.firstName.trim() : "";
+      if (data.orderStatus === "OUT_FOR_DELIVERY" && driverFirstName) {
+        get("status").textContent = "On the way — " + driverFirstName + " is on the way with your order!";
+      }
       const total = get("total"), amount = data.receiptTotal;
       const ready = data.orderStatus === "OUT_FOR_DELIVERY" || delivered;
       const valid = typeof amount === "number" && Number.isFinite(amount) && amount >= 0;

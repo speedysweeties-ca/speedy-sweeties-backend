@@ -1,4 +1,5 @@
 import { logDiagnostic, safeDiagnosticErrorCode } from "../utils/operationalDiagnostics";
+import { customerDriverFirstName } from "../utils/customerDriverName";
 import type { Message } from "firebase-admin/messaging";
 import { prisma } from "../lib/prisma";
 import { messaging } from "../config/firebase";
@@ -9,6 +10,7 @@ export type CustomerNotificationType = "ORDER_OUT_FOR_DELIVERY" | "LOYALTY_REWAR
 type Snapshot = {
   orderNumber?: number; id: string; fcmToken: string | null; privacyErasedAt: Date | null; orderStatus: string;
   createdAt: Date; outForDeliveryAt: Date | null; deliveredAt: Date | null;
+  assignedDriver?: { firstName: string | null } | null;
 };
 export function customerNotificationMessage(order: Snapshot, type: CustomerNotificationType, now = Date.now()): Message | null {
   if (!order.fcmToken || order.privacyErasedAt || order.orderStatus === "CANCELLED") return null;
@@ -20,10 +22,14 @@ export function customerNotificationMessage(order: Snapshot, type: CustomerNotif
   if (occurredAt.getTime() > now || expiresAt <= now) return null;
   // Identity derives from the committed event, not a provider attempt ID or a fresh retry clock.
   const eventId = customerNotificationEventId(order.id, type, occurredAt);
+  const driverFirstName = delivery ? customerDriverFirstName(order.assignedDriver?.firstName) : null;
   return {
     token: order.fcmToken,
     notification: { title: delivery ? "Speedy Sweeties" : "Speedy Sweeties Rewards",
-      body: delivery ? "Open the app to check your order update." : "Open the app to check your rewards." },
+      body: delivery
+        ? driverFirstName ? `${driverFirstName} is on the way with your order! Open the app to check your total.`
+          : "Open the app to check your order update."
+        : "Open the app to check your rewards." },
     data: { type, orderReference: customerNotificationReference(order.id), eventId, notificationSchema: "1",
       occurredAtMillis: String(occurredAt.getTime()), expiresAtMillis: String(expiresAt),
       ...(delivery ? { status: "OUT_FOR_DELIVERY" } : {}) },
@@ -79,7 +85,8 @@ export function createCustomerOrderNotifier(deps: {
 export const sendCustomerOrderNotification = createCustomerOrderNotifier({
   findOrder: id => prisma.order.findUnique({ where: { id }, select: {
     id: true, orderNumber: true, fcmToken: true, privacyErasedAt: true, orderStatus: true,
-    createdAt: true, outForDeliveryAt: true, deliveredAt: true
+    createdAt: true, outForDeliveryAt: true, deliveredAt: true,
+    assignedDriver: { select: { firstName: true } }
   } }),
   send: message => messaging.send(message),
   clearInvalidToken: (id, token) => prisma.order.updateMany({
