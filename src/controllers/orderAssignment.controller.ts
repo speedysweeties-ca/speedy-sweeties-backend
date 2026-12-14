@@ -1,3 +1,4 @@
+import { shouldAlert } from "../utils/driverRegistration";
 import { logDiagnostic, setDiagnosticOrder } from "../utils/operationalDiagnostics";
 import {
   DispatchEventType,
@@ -32,10 +33,7 @@ const shouldSendDriverPush = (driver: {
   driverFcmToken: string | null;
   driverAppState: string | null;
 }): boolean => {
-  if (!driver.isOnline) return false;
-  if (!driver.driverFcmToken) return false;
-
-  return driver.driverAppState !== "FOREGROUND";
+  return driver.isOnline && shouldAlert(driver.driverFcmToken, driver.driverAppState);
 };
 
 export const assignDriverToOrderController = async (
@@ -349,6 +347,7 @@ export const assignDriverToOrderController = async (
   ) {
     await sendDriverAssignmentNotification({
       orderId: updatedOrder.id,
+      assignedAt: now,
       driverId: driver.id,
       token: driver.driverFcmToken,
       orderNumber: updatedOrder.orderNumber,

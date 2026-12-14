@@ -111,6 +111,7 @@ export const env = {
   ),
 
   RESEND_API_KEY: process.env.RESEND_API_KEY ?? "",
+  // Legacy name: this is now the sole B&D email recipient.
   BND_EMAIL_COPY_TO: process.env.BND_EMAIL_COPY_TO ?? "",
   BND_EMAIL_ROUTING_CHECK_AT: process.env.BND_EMAIL_ROUTING_CHECK_AT ?? "",
   UNDISPATCHED_ALERT_EMAIL:

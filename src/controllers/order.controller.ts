@@ -832,6 +832,7 @@ const createOrder = async (
     await sendDriverAssignmentNotification({
       orderId: order.id,
       driverId: autoDispatchResult.driverId,
+      assignedAt: autoDispatchResult.assignedAt,
       token: autoDispatchResult.driverFcmToken,
       orderNumber: autoDispatchResult.orderNumber,
       customerName: autoDispatchResult.customerName,

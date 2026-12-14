@@ -1,9 +1,12 @@
 # Christmas card campaign 2026 — driver backend
 
 Dec 1, 2026 00:00 to Jan 1, 2027 00:00 America/Toronto, exclusive end.
-Only the verified Rob Driver ID may access an assigned order's card state.
+Every authenticated driver may check and record card state for their own assigned orders.
+All drivers share the customer/campaign record, including matches by normalized phone.
 No customer/dispatcher endpoint, order item, receipt, or lifecycle change.
-No mobile app changes in this PR.
+Android and iOS must also be updated to remove their former Rob-only UI restriction.
+Older apps continue to work, but their Christmas card prompts remain restricted.
+No schema migration, new database, environment setting or paid service is required.
 
 Driver-authenticated GET /api/v1/driver/orders/:id/christmas-card returns
 status REMIND (active delivery), CONFIRM (delivered within campaign),

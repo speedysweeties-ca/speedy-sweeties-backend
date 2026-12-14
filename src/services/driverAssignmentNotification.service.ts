@@ -1,4 +1,5 @@
 import { diagnosticContext, diagnosticRecord, writeDiagnostic, safeMessagingErrorCode } from "../utils/operationalDiagnostics";
+import { alertToken } from "../utils/driverRegistration";
 import { randomUUID } from "node:crypto";
 import type { Message } from "firebase-admin/messaging";
 import { messaging } from "../config/firebase";
@@ -6,6 +7,7 @@ import { prisma } from "../lib/prisma";
 
 type AssignmentNotification = {
   orderId: string;
+  assignedAt?: Date;
   driverId: string;
   token: string;
   orderNumber: number;
@@ -46,7 +48,21 @@ export function createDriverAssignmentNotifier(deps: Dependencies) {
   let stopped = false;
   const now = deps.now ?? Date.now;
 
-  function buildMessage(input: AssignmentNotification): Message {
+  function buildMessage(input: AssignmentNotification, correlationId: string): Message {
+    const token = alertToken(input.token);
+    if (token) {
+      // Data-only delivery lets Android use one channel and one deduplication
+      // path even while Maps is on screen. No customer details on the lock screen.
+      return {
+        token,
+        data: {
+          type: "DRIVER_ORDER_ASSIGNED", orderNumber: String(input.orderNumber),
+          driverId: input.driverId, orderId: input.orderId,
+          eventId: input.assignedAt ? input.orderId + "/" + input.assignedAt.getTime() : correlationId
+        },
+        android: { priority: "high", ttl: 120_000 }
+      };
+    }
     const address = [input.addressLine1, input.city].filter(Boolean).join(", ");
     const body = input.pickupSummary
       ? `Order #${input.orderNumber} assigned. Pickup: ${input.pickupSummary}. ${input.customerName} - ${address}`
@@ -72,11 +88,11 @@ export function createDriverAssignmentNotifier(deps: Dependencies) {
 
   async function notify(input: AssignmentNotification, correlationId = randomUUID(), attempt = 1, requestId = diagnosticContext()?.requestId): Promise<void> {
     if (stopped) return;
-    const key = `${input.orderId}/${input.driverId}`;
+    const key = `${input.orderId}/${input.driverId}/${input.assignedAt?.getTime() ?? ""}`;
     const log = (outcome: string, extra: Record<string, string | number> = {}) =>
       deps.log(diagnosticRecord({ event: "DRIVER_ASSIGNMENT_PUSH", orderNumber: input.orderNumber, requestId, correlationId, attempt, outcome, ...extra }));
     try {
-      await deps.send(buildMessage(input));
+      await deps.send(buildMessage(input, correlationId));
       log("provider_accepted"); // Provider acceptance is not proof of device delivery.
     } catch (error) {
       const code = safeMessagingErrorCode(error);
@@ -125,9 +141,10 @@ const notifier = createDriverAssignmentNotifier({
   stillNeedsNotification: async input => Boolean(await prisma.order.findFirst({
     where: {
       id: input.orderId, assignedDriverId: input.driverId, orderStatus: "DISPATCHED",
+      ...(input.assignedAt ? { assignedAt: input.assignedAt } : {}),
       assignedDriver: {
         isActive: true, isOnline: true, driverFcmToken: input.token,
-        OR: [{ driverAppState: null }, { driverAppState: { not: "FOREGROUND" } }]
+        ...(alertToken(input.token) ? {} : { OR: [{ driverAppState: null }, { driverAppState: { not: "FOREGROUND" } }] })
       }
     }, select: { id: true }
   })),

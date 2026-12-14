@@ -156,7 +156,7 @@ deployment, rollback is the prior main commit; no database rollback is necessary
   accounts. Both GET and PUT `/api/v1/bnd-alerts/email-settings` also require a
   currently active admin on the server, including when an old token says ADMIN.
 - It defaults **OFF**. Turning it ON saves a shared system setting and sends to
-  **rstubbings@hotmail.com**, plus the optional privately configured copy below.
+  the sole privately configured Gmail mailbox described below.
   Dispatchers cannot read/change this setting or change the recipients.
   Closing Dispatcher or switching off desktop B&D Alerts
   does not stop emails; use the admin email toggle to stop future sends.
@@ -191,36 +191,29 @@ confirm admin-only visibility and on/off persistence; then verify one real waiti
 call produces one email and no repeat after a refresh/restart. Offline tests use
 fake emails and never contact B&D or send a real message.
 
-### Optional temporary copy — November 13, 2026
+### Gmail-only notifications — December 9, 2026
 
-- Set `BND_EMAIL_COPY_TO` privately on the backend service to one email address.
-  It defaults to empty (primary mailbox only). Surrounding whitespace is trimmed;
-  an invalid address, a list of addresses, or a case-insensitive duplicate of the
-  primary address is ignored so original alerts continue. Verify the expected
-  addresses in the administrator control after deployment. Do not commit the
-  actual copy address to source, documentation, fixtures or a Blueprint.
-- When configured, both addresses are included in the same provider request; the existing
-  per-order receipt and idempotency key still prevent repeated notifications.
-  Already accepted alerts are not replayed to the copy. Delivery to each mailbox
-  remains provider-controlled; acceptance is not proof of inbox delivery.
-- The existing admin control displays both addresses from the backend's
-  `recipient` string, so no dispatcher layout or frontend deployment is required.
-  The How do I guide `bnd-emails` explains the optional recipient.
-- No schema, dependency, credential, subscription or service change. Only the
-  optional backend environment variable and a backend deployment are needed.
-  Before deploying/removing this copy, pause B&D Emails using the admin control,
-  allow any in-flight request to finish, and confirm there are no unconfirmed email
-  receipts (`sentAt IS NULL`): changing the recipient payload while an old send
-  is awaiting a retry could conflict with the provider's idempotency key.
-  If any are present, resolve their delivery status before changing recipients;
-  do not delete receipts or create replacement keys to force a resend. Restore the
-  previous enabled state after the new deployment and recipient display are verified.
-- Removal is an explicit follow-up: clear `BND_EMAIL_COPY_TO` and deploy the
-  backend with the updated environment. A restart alone uses the old environment.
-  No automatic expiry has been set because the owner did not specify an end date.
-- Resend counts each recipient, including multiple recipients in one request.
-  Check the sending account's shared quota and billing settings before enabling
-  additional recipients; one provider request does not mean one quota unit.
+- `BND_EMAIL_COPY_TO` is retained as the legacy configuration name, but its
+  existing private Gmail address is now the **sole** B&D recipient. Hotmail is
+  no longer automatically included. Do not commit the actual Gmail address.
+- The setting accepts one valid email address, with surrounding whitespace
+  trimmed. Missing/invalid configuration reports setup needed and prevents
+  enabling or sending; there is no fallback recipient.
+- The admin control displays the sole recipient returned by the backend. No
+  dispatcher layout change or frontend release is required.
+- No schema, dependency, credential, subscription or new environment variable is
+  required. The existing per-order receipt and provider idempotency key remain
+  unchanged; previously accepted alerts are not replayed.
+- Pause B&D Emails with the admin control, let in-flight sends finish, and check
+  unconfirmed receipts before deploying. Resolve any retry-eligible unconfirmed
+  delivery before changing its payload. Preserve expired receipts: the existing
+  23-hour retry cutoff prevents them from sending again, so they do not block
+  this change. Never delete receipts or replace keys to force a resend.
+- Restore the prior enabled state after verifying the deployed recipient.
+  Rolling back to the old code restores Hotmail, so pause emails first if a
+  rollback is necessary.
+- B&D recipients are independent of other email settings. This change does not
+  remove Hotmail from unrelated Speedy overdue-order alerts or reports.
 
 ### Operator delivery check
 

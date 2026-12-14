@@ -47,9 +47,12 @@ test("B&D email settings require an active admin and display configured recipien
   assert.equal(writes, 0);
   const initial = await request(); assert.equal(initial.status, 200);
   assert.equal(initial.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await initial.json(), { enabled: false, recipient: "rstubbings@hotmail.com, copy@example.invalid", configured: true });
+  assert.deepEqual(await initial.json(), { enabled: false, recipient: "copy@example.invalid", configured: true });
   env.BND_EMAIL_COPY_TO = "";
-  assert.equal((await (await request()).json()).recipient, "rstubbings@hotmail.com");
+  assert.deepEqual(await (await request()).json(), { enabled: false, recipient: "", configured: false });
+  assert.equal((await request("PUT", { enabled: true })).status, 503);
+  env.BND_EMAIL_COPY_TO = "bad-address";
+  assert.equal((await request("PUT", { enabled: true })).status, 503);
   env.BND_EMAIL_COPY_TO = "copy@example.invalid";
   for (const body of [{}, { enabled: "true" }, { enabled: 1 }, { enabled: true, recipient: "elsewhere@example.invalid" }]) {
     assert.equal((await request("PUT", body)).status, 400);

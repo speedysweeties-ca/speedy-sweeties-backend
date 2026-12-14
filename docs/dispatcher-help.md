@@ -67,6 +67,34 @@ guide fails tests. Deployment must include the backend knowledge; if help links
 or suggested questions changed, deploy the dispatcher too. Neither branch tests
 nor a PR mean the guide is already live.
 
+## Released-source review — 2026-12-14
+
+Reviewed main and live API `95487ccc8d926ca2910e4cffc4d17c4cabcc08c3` and live
+Dispatcher `a6f9551bb01a7a69d48f676830fd627e446f1a50`. The deployed Dispatcher
+subtree is identical to current main. Both services track main with Auto-Deploy
+off. PR 93 is merged. This update continues PR 178 on current main and excludes
+open draft PRs 107 and 138. Dependency maintenance merged separately in PR 179.
+
+Compared the guide and its 20 destinations with the released dispatcher source
+and the backend changes in PRs 179–182. The source links, staff roles, receipt
+editing and completion rules remain accurate. The B&D recipient can be confirmed
+once settings load. The existing dispatcher still shows the old fallback address
+during loading or errors, while the backend sends only to the configured mailbox.
+The Android notification guide describes compatible driver builds without
+assuming a particular build is installed. The seasonal card campaign is separate
+from receipts and delivery completion.
+
+Updated `pickup-locations`, `auto-dispatch`, `driver-assignment`,
+`order-lifecycle` and administrator-only `bnd-emails`. This is an API-only
+knowledge release. No dispatcher destinations, UI theme, operational logic,
+dependency, configuration or database changes are needed.
+
+Smoke questions include “Does the 750 warning stop Google requests?”, “Why does
+the old B&D recipient sometimes show?”, “What does Test Notification prove?” and
+“Can a Christmas card confirmation change a receipt?” Verify the administrator
+source and its exclusion for dispatchers. Verify live model answers and links
+only with an authorized staff session.
+
 ## Released-source review — 2026-11-30
 
 Reviewed main and both live production services at
@@ -232,38 +260,3 @@ The tab reminds users not to include private customer details.
 Automated tests cover authentication, inactive/revoked sessions, role filtering,
 rate limits, input bounds, source validation, follow-up context, configuration
 errors, provider errors/timeouts, and permitted UI destinations.
-
-## Released-source review — 2026-12-07
-
-Reviewed main and live API `2a7dc4747f81d4e4014dacdb5b2093c84de5012b`
-against the November 30 help release (`3141399`). Live dispatcher
-`cbd6495f169c8f5f63fdda218b64e0f3355fd52a` has the same dispatcher subtree as
-current main. Both services track main with Auto-Deploy off. PR 93 is merged;
-open draft feature PRs 107 and 138 are excluded.
-
-Checked all 20 navigation destinations, role-restricted source coverage and the
-recent backend changes: receipt row prices/item identity, Rob's uncapped priority,
-Christmas-card API boundaries and fourteen-day pickup hours. Existing receipt/edit
-help already includes the released behavior; the Christmas-card API adds no
-Dispatcher controls. Correct instructions are preserved.
-
-Affected guides: `auto-dispatch` and `pickup-locations`. Refresh their review dates
-and add the missing explanation of the 750-attempt owner email warning, Pacific
-billing month, counter coverage, delivery uncertainty and absence of a usage cap.
-No rates, business policy, UI/theme, operational logic, dependency, schema,
-migration or environment changes. Publication requires an API-only release.
-Example questions: “Does the 750 warning stop Google requests?”, “Does Refresh
-Locations fetch new opening hours?”, and “Does Rob stop getting calls at four?”
-
-Release is held for separate dependency maintenance. Current audits report a low
-minimatch advisory through the production Firebase/google-gax tree; the full
-backend audit also reports a moderate development glob/rimraf chain. Dispatcher
-cross-spawn is an ESLint development dependency with critical/high Windows command
-injection advisories; its production-only audit is clear. These findings do not
-establish production exploitability. Do not broaden this help PR into dependency
-changes. Recheck current main, audits and exact-head CI before release.
-
-Read-only live/ready checks passed with database OK. The bounded Render error-log
-query from 05:00 UTC on December 7 returned no entries. Signed-in live help answers
-and source-navigation smoke checks remain unverified: no authorized staff session
-was available. Source/test coverage is not a live AI-answer check.

@@ -1,3 +1,4 @@
+import { shouldAlert } from "../utils/driverRegistration";
 import { logDiagnostic, setDiagnosticOrder, safeDiagnosticErrorCode } from "../utils/operationalDiagnostics";
 import {
   DispatchEventType,
@@ -61,6 +62,7 @@ export type AutoDispatchPickupPlanResult = {
     | "ORDER_CHANGED"
     | "DRIVER_LOCATION_CHANGED"
     | "ALLOCATION_UNAVAILABLE";
+  assignedAt?: Date;
   driverId?: string;
   driverFcmToken?: string | null;
   driverIsOnline?: boolean;
@@ -87,8 +89,7 @@ export const shouldNotifyAutoDispatchedDriver = (
 } =>
   result.dispatched &&
   result.driverIsOnline === true &&
-  Boolean(result.driverFcmToken) &&
-  result.driverAppState !== "FOREGROUND" &&
+  shouldAlert(result.driverFcmToken, result.driverAppState) &&
   typeof result.orderNumber === "number" &&
   Boolean(result.customerName) &&
   Boolean(result.addressLine1);
@@ -159,6 +160,7 @@ export const selectAutoDispatchAllocationCandidate = (
 
 type AutoDispatchAllocationResult =
   | {
+      assignedAt: Date;
       selected: AutoDispatchAllocationCandidate;
       reason: "DISPATCHED";
     }
@@ -517,7 +519,7 @@ const attemptAutoDispatchCreatedOrder = async (
         // Auto-dispatch no longer persists an item-derived pickup plan.
         await tx.orderPickupStop.deleteMany({ where: { orderId: order.id } });
 
-        return { selected, reason: "DISPATCHED" };
+        return { selected, assignedAt: allocationTime, reason: "DISPATCHED" };
       }
     );
   } catch (error) {
@@ -526,7 +528,7 @@ const attemptAutoDispatchCreatedOrder = async (
     return { dispatched: false, reason: "ALLOCATION_UNAVAILABLE" };
   }
 
-  if (!allocationResult.selected) {
+  if (allocationResult.reason !== "DISPATCHED") {
     return { dispatched: false, reason: allocationResult.reason };
   }
 
@@ -543,6 +545,7 @@ const attemptAutoDispatchCreatedOrder = async (
 
   return {
     dispatched: true,
+    assignedAt: allocationResult.assignedAt,
     reason: "DISPATCHED",
     driverId: selected.driver.id,
     driverFcmToken: selected.driver.driverFcmToken,

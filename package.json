@@ -7,7 +7,7 @@
     "node": "24.22.1"
   },
   "scripts": {
-    "dev": "node scripts/dispatcherRelease.cjs && ts-node-dev --respawn --transpile-only src/server.ts",
+    "dev": "node scripts/dispatcherRelease.cjs && node --watch -r ts-node/register/transpile-only src/server.ts",
     "prebuild": "node -e \"require('node:assert/strict').equal(process.versions.node, require('./package.json').engines.node, 'Use the pinned Node.js runtime before building')\"",
     "build": "node scripts/dispatcherRelease.cjs && tsc",
     "start": "node dist/server.js",
@@ -58,7 +58,7 @@
     "@types/morgan": "^1.9.9",
     "@types/node": "^22.0.0",
     "prisma": "^6.0.0",
-    "ts-node-dev": "^2.0.0",
+    "ts-node": "10.9.2",
     "typescript": "^5.6.0"
   },
   "overrides": {
@@ -68,7 +68,7 @@
       "rimraf@5": {
         "glob": {
           ".": "14.0.6",
-          "minimatch": "11.0.8"
+          "minimatch": "11.0.10"
         }
       }
     },
