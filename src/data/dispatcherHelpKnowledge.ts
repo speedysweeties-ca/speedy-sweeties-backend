@@ -238,7 +238,8 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     id: "driver-assignment",
     title: "Assign a driver or change order priority",
     // 2026-11-12 TEC-04: Re-read assignment/notifier implementation after SDK transitive-dependency maintenance; controls, roles, acceptance checks and push semantics are unchanged.
-    reviewedAt: "2026-12-11",
+    // 2026-12-14: Reviewed the Firebase dependency patch. Manual assignment, acceptance and driver alerts work as before.
+    reviewedAt: "2026-12-14",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
     evidence: ["src/utils/driverRegistration.ts", "src/controllers/driverPresence.controller.ts", "src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "speedy-dispatcher/src/App.tsx", "src/controllers/orderAssignment.controller.ts", "src/services/driverAssignmentNotification.service.ts", "src/config/firebase.ts", "docs/dispatch-reliability.md"],
@@ -250,7 +251,8 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     // 2026-11-27: Re-reviewed connected backend diagnostics; staff controls, order rules and notification delivery semantics remain unchanged.
     id: "auto-dispatch",
     title: "Turn automatic dispatch on or off",
-    reviewedAt: "2026-12-11",
+    // 2026-12-14: Reviewed the Firebase dependency patch. Driver eligibility, allocation and alerts work as before.
+    reviewedAt: "2026-12-14",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
     evidence: ["src/utils/driverRegistration.ts", "src/controllers/driverPresence.controller.ts", "src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "speedy-dispatcher/src/App.tsx", "src/services/autoDispatchPickupPlan.service.ts", "docs/auto-dispatch-allocation-concurrency.md"],
@@ -265,7 +267,8 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     // 2026-12-10: All drivers can use the optional Christmas card API for assigned orders; shared decisions suppress duplicate cards. Dispatcher controls, delivery lifecycle and receipts are unchanged.
     // 2026-10-29: Website verification runs before creation; staff lifecycle and timers remain unchanged.
     // 2026-11-12 TEC-04: Dependency changes preserve Firebase Messaging imports and generic customer push behavior; no lifecycle, receipt, role or privacy guard changes.
-    reviewedAt: "2026-12-10",
+    // 2026-12-14: Reviewed the Firebase dependency patch. Delivery status, receipt rules and customer push behavior are unchanged.
+    reviewedAt: "2026-12-14",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
     evidence: ["src/services/christmasCard.service.ts", "src/controllers/christmasCard.controller.ts", "docs/christmas-card-campaign.md", "src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "src/controllers/driverAction.controller.ts", "src/services/loyalty.service.ts", "src/utils/customerNotificationReference.ts", "src/services/customerNotificationToken.service.ts", "src/services/customerOrderNotification.service.ts", "docs/reviewer-synthetic-orders.md", "src/services/syntheticOrderSafety.service.ts", "src/controllers/receipt.controller.ts", "speedy-dispatcher/src/App.tsx", "docs/order-status-state-machine.md", "docs/dispatcher-edit-pauses.md", "src/middleware/websiteVerification.ts"],
