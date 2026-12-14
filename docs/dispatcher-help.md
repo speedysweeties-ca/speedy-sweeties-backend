@@ -67,6 +67,34 @@ guide fails tests. Deployment must include the backend knowledge; if help links
 or suggested questions changed, deploy the dispatcher too. Neither branch tests
 nor a PR mean the guide is already live.
 
+## Released-source review — 2026-12-14
+
+Reviewed main and live API `95487ccc8d926ca2910e4cffc4d17c4cabcc08c3` and live
+Dispatcher `a6f9551bb01a7a69d48f676830fd627e446f1a50`. The deployed Dispatcher
+subtree is identical to current main. Both services track main with Auto-Deploy
+off. PR 93 is merged. This update continues PR 178 on current main and excludes
+open draft PRs 107 and 138. Dependency maintenance merged separately in PR 179.
+
+Compared the guide and its 20 destinations with the released dispatcher source
+and the backend changes in PRs 179–182. The source links, staff roles, receipt
+editing and completion rules remain accurate. The B&D recipient can be confirmed
+once settings load. The existing dispatcher still shows the old fallback address
+during loading or errors, while the backend sends only to the configured mailbox.
+The Android notification guide describes compatible driver builds without
+assuming a particular build is installed. The seasonal card campaign is separate
+from receipts and delivery completion.
+
+Updated `pickup-locations`, `auto-dispatch`, `driver-assignment`,
+`order-lifecycle` and administrator-only `bnd-emails`. This is an API-only
+knowledge release. No dispatcher destinations, UI theme, operational logic,
+dependency, configuration or database changes are needed.
+
+Smoke questions include “Does the 750 warning stop Google requests?”, “Why does
+the old B&D recipient sometimes show?”, “What does Test Notification prove?” and
+“Can a Christmas card confirmation change a receipt?” Verify the administrator
+source and its exclusion for dispatchers. Verify live model answers and links
+only with an authorized staff session.
+
 ## Released-source review — 2026-11-30
 
 Reviewed main and both live production services at
