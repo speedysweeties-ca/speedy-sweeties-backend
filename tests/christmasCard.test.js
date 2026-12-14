@@ -10,6 +10,7 @@ function fixture() {
   const decisions = new Map();
   const tx = {
     $executeRaw: async () => {}, $queryRaw: async () => [],
+    user: { findUnique: async ({ where }) => ({ firstName: where.id, lastName: "Driver" }) },
     order: { findFirst: async ({ where }) => orders.get(where.id)?.assignedDriverId === where.assignedDriverId ? orders.get(where.id) : null },
     christmasCardDecision: {
       findFirst: async ({ where }) => [...decisions.values()].find(d => d.year === where.year && d.given && (d.customerId === where.OR[0].customerId || orders.get(d.orderId)?.customer.normalizedPhone === where.OR[1].customer.normalizedPhone)) || null,
@@ -33,6 +34,10 @@ test('yes suppresses repeats across profiles; retries cannot create duplicate de
   assert.equal((await christmasCardForOrder(tx, rob, 'a', true, now)).status, 'GIVEN');
   assert.equal((await christmasCardForOrder(tx, rob, 'b', undefined, now)).status, 'GIVEN');
   assert.equal(decisions.size, 1);
+  assert.equal(decisions.get('a').recordedByDriverId, rob);
+  assert.equal(decisions.get('a').recordedByDriverName, rob + ' Driver');
+  assert.equal(decisions.get('a').attributionSource, 'AUTHENTICATED_DRIVER');
+  assert.deepEqual(decisions.get('a').decidedAt, now());
 });
 test('no suppresses only the answered order, leaving a later delivery eligible', async () => {
   const { tx, orders } = fixture();
@@ -88,4 +93,13 @@ test('a no answer allows a subsequent delivery by another driver to give a card'
   assert.equal((await christmasCardForOrder(tx, 'driver-ryan', 'b', undefined, now)).status, 'REMIND');
   orders.set('b', { ...orders.get('b'), orderStatus: 'DELIVERED', deliveredAt: now() });
   assert.equal((await christmasCardForOrder(tx, 'driver-ryan', 'b', true, now)).status, 'GIVEN');
+});
+
+test('retry by another driver cannot replace the original actor or date', async () => {
+  const { tx, orders, decisions } = fixture();
+  await christmasCardForOrder(tx, rob, 'a', true, now);
+  const original = { ...decisions.get('a') };
+  orders.set('a', { ...completed, assignedDriverId: 'driver-miles' });
+  assert.equal((await christmasCardForOrder(tx, 'driver-miles', 'a', true, now)).status, 'GIVEN');
+  assert.deepEqual(decisions.get('a'), original);
 });

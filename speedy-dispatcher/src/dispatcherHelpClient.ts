@@ -6,6 +6,7 @@ export const helpDestinations = {
   PRIVACY_REQUESTS: "Privacy requests",
   DRIVERS: "Staff", DISPATCHER_PINBOARD: "Dispatcher Pinboard",
   DISPATCHER_STANDARDS: "Dispatcher Standards",
+  CHRISTMAS_CARDS: "Christmas Cards",
   CUSTOMER_FOLLOW_UPS: "Customer Follow-ups", CATALOG: "Catalog",
   PICKUP_LOCATIONS: "Pickup Locations", CUSTOMER_RETENTION: "Customer Retention",
   DRIVER_STATS: "Driver Stats", GROWTH_COMMAND_CENTRE: "Growth",
