@@ -360,3 +360,22 @@ test("manual assignment stops if a driver loses access after the initial availab
   assert.equal(response.statusCode, 409);
   assert.equal(wroteOrder, false);
 });
+
+test('tracking exposes a separate given name and preserves existing driver and receipt fields', async t => {
+  const order = { id: 'order-driver-name', orderNumber: 42, orderStatus: OrderStatus.OUT_FOR_DELIVERY,
+    digitalReceipt: { grandTotal: '42.50' },
+    assignedDriver: { firstName: '  Mary Ann ', lastName: 'Driver', latitude: 43.5, longitude: -80.2,
+      lastSeenAt: null, locationUpdatedAt: null } };
+  replaceForTest(t, prisma.order, 'findUnique', async () => order);
+  const response = responseRecorder();
+  await getPublicOrderTrackingController({ params: { id: order.id } }, response);
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.body.data.driver.firstName, 'Mary Ann');
+  assert.equal(response.body.data.driver.name, 'Mary Ann  Driver');
+  assert.equal(response.body.data.driver.latitude, null);
+  assert.equal(response.body.data.receiptTotal, 42.5);
+  order.assignedDriver = null;
+  const unassigned = responseRecorder();
+  await getPublicOrderTrackingController({ params: { id: order.id } }, unassigned);
+  assert.equal(unassigned.body.data.driver, null);
+});

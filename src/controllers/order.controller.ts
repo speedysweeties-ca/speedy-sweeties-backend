@@ -1,4 +1,5 @@
 import { logDiagnostic, setDiagnosticOrder } from "../utils/operationalDiagnostics";
+import { customerDriverFirstName } from "../utils/customerDriverName";
 import { sameCivicAddress } from "../utils/addressAccess";
 import { precheckSyntheticOrder, reserveSyntheticOrder, finishSyntheticOrder, assertOrdinaryOrderContact } from "../services/syntheticOrderSafety.service";
 import { Request, Response } from "express";
@@ -1361,6 +1362,7 @@ const sendPublicOrderTrackingResponse = (
       driver: driver
         ? {
             name: `${driver.firstName ?? ""} ${driver.lastName ?? ""}`.trim(),
+            firstName: customerDriverFirstName(driver.firstName),
             latitude: hasFreshLocation ? driver.latitude ?? null : null,
             longitude: hasFreshLocation ? driver.longitude ?? null : null,
             lastUpdated: hasFreshLocation ? driver.locationUpdatedAt ?? null : null
