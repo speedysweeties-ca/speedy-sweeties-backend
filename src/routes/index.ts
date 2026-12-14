@@ -26,7 +26,10 @@ import { getReadiness } from "../services/readiness.service";
 
 import retentionSmsRoutes from "./retentionSms.routes";
 
+import christmasCardReportRoutes from "./christmasCardReport.routes";
+
 const router = Router();
+router.use("/christmas-cards", christmasCardReportRoutes);
 router.use("/page-views", pageViewsRoutes);
 router.use("/retention-sms", retentionSmsRoutes);
 router.use("/privacy/deletion", privacyRoutes);

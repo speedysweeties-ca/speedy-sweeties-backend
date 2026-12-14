@@ -805,13 +805,17 @@ model CustomerAddress {
 }
 
 model ChristmasCardDecision {
-  orderId    String   @id
-  customerId String
-  year       Int
-  given      Boolean
-  decidedAt  DateTime @default(now())
-  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orderId              String   @id
+  customerId           String
+  year                 Int
+  given                Boolean
+  decidedAt            DateTime @default(now())
+  // Immutable actor snapshots survive staff renames/deletion; customer/order cascades remain.
+  recordedByDriverId   String?
+  recordedByDriverName String?
+  attributionSource    String?
+  order                Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer             Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@index([customerId, year, given])
 }
