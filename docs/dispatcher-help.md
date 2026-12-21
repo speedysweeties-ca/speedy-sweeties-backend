@@ -67,6 +67,31 @@ guide fails tests. Deployment must include the backend knowledge; if help links
 or suggested questions changed, deploy the dispatcher too. Neither branch tests
 nor a PR mean the guide is already live.
 
+## Released-source review — 2026-12-21
+
+Reviewed main and live API `edf22f9db47ce089b256285815502099db1c68af`
+and live dispatcher `fe062a59123576d90d37df48e34d8712921ed598`. Both services
+track main with Auto-Deploy off. The dispatcher subtree is identical at those
+commits. PR 93 is merged. Rechecked PRs 184 and 185, including the Christmas Cards
+report and the assigned driver's first name on the public tracking page and in
+server-sent customer updates.
+
+The guide covers all 21 dispatcher destinations. The Christmas Cards destination
+is already in both the live dispatcher and API. Clarified its filters, match
+counts, historical driver labels and read-only behavior. Reconciled the seasonal
+cutoff and card attribution in `order-lifecycle` while retaining the new
+customer notification wording and the existing receipt rules. Re-reviewed
+`driver-assignment`, `auto-dispatch`, `pickup-locations` and the administrator-only
+`bnd-emails` guide from the prior review.
+
+Smoke questions include “What does No card recorded mean?”, “Why does Given by
+say Historical delivery record?”, “When do card confirmations close?” and “Why
+do the totals differ from the number of matches?” Confirm source navigation to
+Christmas Cards for administrators and dispatchers. This PR needs an API release
+only. It changes no destinations, dependencies, configuration, database schema
+or application behavior. Signed-in answer and navigation checks require an
+authorized staff session.
+
 ## Released-source review — 2026-12-14
 
 Reviewed main and live API `95487ccc8d926ca2910e4cffc4d17c4cabcc08c3` and live

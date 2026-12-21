@@ -25,6 +25,7 @@ export type HelpDestination =
   "DRIVERS" |
   "DISPATCHER_PINBOARD" |
   "DISPATCHER_STANDARDS" |
+  "CHRISTMAS_CARDS" |
   "CUSTOMER_FOLLOW_UPS" |
   "CATALOG" |
   "PICKUP_LOCATIONS" |
@@ -101,11 +102,11 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
   {
     id: "navigation",
     title: "Find dispatcher pages and refresh information",
-    reviewedAt: "2026-11-25",
+    reviewedAt: "2026-12-14",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
     evidence: ["speedy-dispatcher/src/App.tsx", "speedy-dispatcher/src/DispatcherUpdate.tsx", "speedy-dispatcher/src/releaseController.ts", "docs/dispatcher-updates.md", "src/server.ts", "src/normalServer.ts", "src/quiescentServer.ts"],
-    content: "The top buttons are Live Orders, Create Manual Order, Customer Follow-ups, Dispatcher Pinboard, Dispatcher Standards, Driver Location, Refresh, How do I…?, Logout, and Show more. Show more reveals Delivered History, Catalog, Customers, Staff, Daily Responsibilities, Growth, Customer Retention, Driver Stats, Pickup Locations and QR Code Tracking, plus dispatch and alert switches. Administrators also see Privacy requests, plus Logout Log and Dispatcher Performance under Show more. Some controls require an administrator. Hide more collapses these controls without deleting anything. Live Orders normally refreshes every 5 seconds. Page refresh pauses on working screens and during editing; incoming orders are still checked every 5 seconds. Driver Location refreshes every 3 seconds. Use the relevant screen's refresh control when information looks old. A connection warning means displayed information may be stale; the help assistant cannot verify live status. Software updates are checked at login and noticed through existing incoming-order checks, without a separate update polling timer. Dispatcher update ready means the new page is available. Finish or cancel all drafts, including on other dashboard tabs, then return to Live Orders. With no pending work or save, after 10 seconds without activity this browser tab loads the new page and asks you to sign in again. Keep working pauses automatic refresh for this session; finish your work, then log out and log in to update. Interrupted saves also pause automatic refresh; verify whether they saved before retrying. Other browser tabs wait for their own unfinished work, and driver and customer apps are unaffected. Failed update checks do not sign you out. If the new page cannot load automatically, save your work before using Ctrl+Shift+R. Software updates do not preserve drafts through a manual browser refresh or Logout.",
+    content: "The top buttons are Live Orders, Create Manual Order, Customer Follow-ups, Dispatcher Pinboard, Dispatcher Standards, Driver Location, Refresh, How do I…?, Logout, and Show more. Show more reveals Christmas Cards, Delivered History, Catalog, Customers, Staff, Daily Responsibilities, Growth, Customer Retention, Driver Stats, Pickup Locations and QR Code Tracking, plus dispatch and alert switches. Administrators also see Privacy requests, plus Logout Log and Dispatcher Performance under Show more. Some controls require an administrator. Hide more collapses these controls without deleting anything. Live Orders normally refreshes every 5 seconds. Page refresh pauses on working screens and during editing; incoming orders are still checked every 5 seconds. Driver Location refreshes every 3 seconds. Use the relevant screen's refresh control when information looks old. A connection warning means displayed information may be stale; the help assistant cannot verify live status. Software updates are checked at login and noticed through existing incoming-order checks, without a separate update polling timer. Dispatcher update ready means the new page is available. Finish or cancel all drafts, including on other dashboard tabs, then return to Live Orders. With no pending work or save, after 10 seconds without activity this browser tab loads the new page and asks you to sign in again. Keep working pauses automatic refresh for this session; finish your work, then log out and log in to update. Interrupted saves also pause automatic refresh; verify whether they saved before retrying. Other browser tabs wait for their own unfinished work, and driver and customer apps are unaffected. Failed update checks do not sign you out. If the new page cannot load automatically, save your work before using Ctrl+Shift+R. Software updates do not preserve drafts through a manual browser refresh or Logout.",
   },
   {
     // 2026-12-07: Dependency and local watcher maintenance preserves help answers, roles and navigation.
@@ -238,7 +239,7 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     id: "driver-assignment",
     title: "Assign a driver or change order priority",
     // 2026-11-12 TEC-04: Re-read assignment/notifier implementation after SDK transitive-dependency maintenance; controls, roles, acceptance checks and push semantics are unchanged.
-    reviewedAt: "2026-12-14",
+    reviewedAt: "2026-12-21",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
     evidence: ["src/utils/driverRegistration.ts", "src/controllers/driverPresence.controller.ts", "src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "speedy-dispatcher/src/App.tsx", "src/controllers/orderAssignment.controller.ts", "src/services/driverAssignmentNotification.service.ts", "src/config/firebase.ts", "docs/dispatch-reliability.md"],
@@ -250,7 +251,7 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     // 2026-11-27: Re-reviewed connected backend diagnostics; staff controls, order rules and notification delivery semantics remain unchanged.
     id: "auto-dispatch",
     title: "Turn automatic dispatch on or off",
-    reviewedAt: "2026-12-14",
+    reviewedAt: "2026-12-21",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
     evidence: ["src/utils/driverRegistration.ts", "src/controllers/driverPresence.controller.ts", "src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "speedy-dispatcher/src/App.tsx", "src/services/autoDispatchPickupPlan.service.ts", "docs/auto-dispatch-allocation-concurrency.md"],
@@ -260,16 +261,18 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     // 2026-11-10: Customer token changes are order-authenticated and fenced against deletion; staff controls, receipt rules and driver notifications stay unchanged.
     // 2026-11-10 re-review: Public HMAC notification references replace UUID access capabilities; no staff lookup, control, role or deletion-completion step changes.
     // 2026-11-27: Re-reviewed connected backend diagnostics; staff controls, order rules and notification delivery semantics remain unchanged.
+    // 2026-12-14: Website tracking and server out-for-delivery alerts show the assigned driver’s first name; lifecycle and receipt requirements are unchanged.
     id: "order-lifecycle",
     title: "Understand statuses, receipts and late-order warnings",
+    // 2026-12-14: Card confirmations now preserve the actor; Christmas Cards provides staff reporting. Delivery and receipt behavior is unchanged.
     // 2026-12-10: All drivers can use the optional Christmas card API for assigned orders; shared decisions suppress duplicate cards. Dispatcher controls, delivery lifecycle and receipts are unchanged.
     // 2026-10-29: Website verification runs before creation; staff lifecycle and timers remain unchanged.
     // 2026-11-12 TEC-04: Dependency changes preserve Firebase Messaging imports and generic customer push behavior; no lifecycle, receipt, role or privacy guard changes.
-    reviewedAt: "2026-12-14",
+    reviewedAt: "2026-12-21",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
-    evidence: ["src/services/christmasCard.service.ts", "src/controllers/christmasCard.controller.ts", "docs/christmas-card-campaign.md", "src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "src/controllers/driverAction.controller.ts", "src/services/loyalty.service.ts", "src/utils/customerNotificationReference.ts", "src/services/customerNotificationToken.service.ts", "src/services/customerOrderNotification.service.ts", "docs/reviewer-synthetic-orders.md", "src/services/syntheticOrderSafety.service.ts", "src/controllers/receipt.controller.ts", "speedy-dispatcher/src/App.tsx", "docs/order-status-state-machine.md", "docs/dispatcher-edit-pauses.md", "src/middleware/websiteVerification.ts"],
-    content: "The December 2026 Christmas card campaign supports every driver whose app has the updated card workflow. Only the assigned driver can check or confirm an eligible order, and Yes or No can be recorded after delivery. Drivers share card records. A recorded Yes suppresses later reminders for the same customer or matching phone number. No settles that order and leaves a later delivery eligible. For overlapping deliveries, refresh the reminder before handing over a card. A card response does not change the delivery status or receipt. The campaign ends at midnight Toronto time at the start of January 1, 2027. Older driver builds may still limit who sees the prompt. If a driver loses the Delivered confirmation, the same assigned driver can retry: the server confirms an already completed order without changing its delivery time or adding loyalty credit again. A new completion and its existing eligible loyalty credit save together. This does not change reward eligibility, pricing or card surcharges. If the app still cannot confirm completion, check the exact order in Delivered History; disappearance from Live Orders alone is not proof of delivery. An owner-enrolled synthetic test order is cancelled before it becomes visible to dispatch. Its cancellation reason says no purchase or delivery. It must not be assigned, purchased, given a receipt or marked delivered; the receipt endpoint also refuses this protected source. Enrollment and closing use the protected owner-only API, not a dispatcher button. Closing/expiry refuses further test orders; it never converts them to real deliveries. Ordinary order rules remain unchanged. The normal lifecycle is PLACED (shown as NEW ORDER), DISPATCHED, ACCEPTED, OUT_FOR_DELIVERY and DELIVERED. Assignment dispatches the order; the assigned driver accepts it. OUT_FOR_DELIVERY and DELIVERED require a saved valid digital receipt. Driver-created digital receipts are the final-total record, not the initial estimated totals. Staff cannot skip these steps or reopen DELIVERED/CANCELLED orders. If RECEIPT_REQUIRED appears, have the assigned driver complete the digital receipt workflow. Live Orders marks unaccepted orders at 5+ minutes, allowing for recorded pre-dispatch editing pauses, and shows Delivery overdue (40+ min) using time from creation. These warnings call for checking progress, not proof of the cause of a delay. Customer push alerts contain a generic prompt to open the app; do not treat a push as proof that the customer saw the current status or total. The help assistant cannot inspect the order, mark it delivered or guarantee an arrival time.",
+    evidence: ["src/services/christmasCard.service.ts", "src/controllers/christmasCard.controller.ts", "docs/christmas-card-campaign.md", "src/utils/operationalDiagnostics.ts", "docs/order-flow-diagnostics.md", "src/controllers/driverAction.controller.ts", "src/services/loyalty.service.ts", "src/utils/customerNotificationReference.ts", "src/services/customerNotificationToken.service.ts", "src/services/customerOrderNotification.service.ts", "src/utils/customerDriverName.ts", "src/controllers/order.controller.ts", "website/src/js/tracking.js", "docs/reviewer-synthetic-orders.md", "src/services/syntheticOrderSafety.service.ts", "src/controllers/receipt.controller.ts", "speedy-dispatcher/src/App.tsx", "docs/order-status-state-machine.md", "docs/dispatcher-edit-pauses.md", "src/middleware/websiteVerification.ts"],
+    content: "The December 2026 Christmas card campaign accepts confirmations until midnight Toronto time at the start of January 1, 2027. On a compatible driver app, only the assigned driver can check the reminder for an eligible order. The driver can confirm Yes or No after delivery during the campaign. A saved Yes suppresses later reminders for the same customer or matching phone number. No settles that order and leaves a later delivery eligible. Check the reminder again if another delivery may already have reached that customer. New confirmations record the signed-in driver and time. Administrators and dispatchers can check recorded cards in Show more > Christmas Cards. A card response leaves delivery completion and the receipt unchanged. If a driver loses the Delivered confirmation, the same assigned driver can retry: the server confirms an already completed order without changing its delivery time or adding loyalty credit again. A new completion and its existing eligible loyalty credit save together. This does not change reward eligibility, pricing or card surcharges. If the app still cannot confirm completion, check the exact order in Delivered History; disappearance from Live Orders alone is not proof of delivery. An owner-enrolled synthetic test order is cancelled before it becomes visible to dispatch. Its cancellation reason says no purchase or delivery. It must not be assigned, purchased, given a receipt or marked delivered; the receipt endpoint also refuses this protected source. Enrollment and closing use the protected owner-only API, not a dispatcher button. Closing/expiry refuses further test orders; it never converts them to real deliveries. Ordinary order rules remain unchanged. The normal lifecycle is PLACED (shown as NEW ORDER), DISPATCHED, ACCEPTED, OUT_FOR_DELIVERY and DELIVERED. Assignment dispatches the order; the assigned driver accepts it. OUT_FOR_DELIVERY and DELIVERED require a saved valid digital receipt. Driver-created digital receipts are the final-total record, not the initial estimated totals. Staff cannot skip these steps or reopen DELIVERED/CANCELLED orders. If RECEIPT_REQUIRED appears, have the assigned driver complete the digital receipt workflow. Live Orders marks unaccepted orders at 5+ minutes, allowing for recorded pre-dispatch editing pauses, and shows Delivery overdue (40+ min) using time from creation. These warnings call for checking progress, not proof of the cause of a delay. Website tracking shows the assigned driver’s first name alongside the existing total when the order is out for delivery. Server-sent out-for-delivery alerts also name that driver when available and ask the customer to open the app for the total. Missing names use the generic message. Existing Android versions may still show generic wording while the app is open. Do not treat a push as proof that the customer saw the current driver, status or total. The help assistant cannot inspect the order, mark it delivered or guarantee an arrival time.",
   },
   {
     id: "cancel-order",
@@ -327,6 +330,15 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
     content: "Administrators open Show more > Dispatcher Performance. Select dates, dispatchers and order-source groups, then Apply or Refresh Performance. Longer than five minutes filters to dispatch waits strictly greater than five minutes and applies immediately with the other filters. Recorded editing before first dispatch is deducted; editing after first dispatch does not alter the metric. Review Performance by Dispatcher, Dispatch Time by Order Source, Daily Dispatch Trend and Order-by-Order Evidence. Data Coverage separates automatic, driver, unattributed and undispatched activity; do not attribute all orders to a dispatcher. Historical missing measurements remain blank rather than becoming zero. Coverage has its own broader scope described on the page, so it need not equal the filtered performance total.",
   },
   {
+    id: "christmas-cards",
+    title: "Christmas cards: recipients, missing confirmations and drivers",
+    reviewedAt: "2026-12-21",
+    roles: ["ADMIN", "DISPATCHER"],
+    destination: "CHRISTMAS_CARDS",
+    evidence: ["speedy-dispatcher/src/ChristmasCards.tsx", "src/services/christmasCardReport.service.ts", "src/services/christmasCard.service.ts", "src/routes/christmasCardReport.routes.ts", "speedy-dispatcher/src/App.tsx", "docs/christmas-card-campaign.md"],
+    content: "Administrators and dispatchers open Show more > Christmas Cards. Orders through shows the cutoff for December 2026 orders, from midnight Toronto time on December 1 up to the start of January 1, 2027. Use Show to choose All customers, Received a card or No card recorded. Enter a name, phone number, address or driver name, then press Search. Refresh cards reloads the current view. Previous and Next move between pages. The customer totals above the filters cover the entire report. The match count beside the page number reflects the selected filter and search. Repeat orders with the same phone number are grouped together, using the latest order name and address. Cancelled orders are included and counted separately. Erased and protected synthetic reviewer orders are excluded. A saved Yes shows Received a card, with the driver under Given by and the confirmation date and order number under Card recorded. No card recorded means no saved Yes, so check with the assigned driver if you need to confirm what happened. Historical delivery record identifies the driver from the earlier order assignment. Driver name unavailable means the report has no name to show. The report is read-only. Card confirmations are recorded in the driver app and cannot change a receipt or delivery status. The help assistant cannot read the live customer list or card counts.",
+  },
+  {
     id: "customer-follow-ups",
     title: "Handle a customer’s request for help",
     reviewedAt: "2026-10-24",
@@ -347,7 +359,7 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
   {
     id: "pickup-locations",
     title: "Maintain pickup locations and routing priority",
-    reviewedAt: "2026-12-14",
+    reviewedAt: "2026-12-21",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "PICKUP_LOCATIONS",
     evidence: ["speedy-dispatcher/src/App.tsx", "src/controllers/pickupLocation.controller.ts", "src/services/pickupStoreRouting.service.ts", "src/services/pickupLocationHours.service.ts", "src/services/businessHours.service.ts", "src/services/googleEnterpriseUsage.service.ts", "docs/google-hours-refresh.md"],
@@ -407,7 +419,7 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
   {
     id: "bnd-emails",
     title: "Control B&D email notifications",
-    reviewedAt: "2026-12-14",
+    reviewedAt: "2026-12-21",
     roles: ["ADMIN"],
     destination: "LIVE_ORDERS",
     evidence: ["speedy-dispatcher/src/BndEmailControls.tsx", "src/routes/bndAlerts.routes.ts", "src/services/bndEmailAlerts.service.ts", "docs/bnd-alerts.md", "tests/bndEmailAlerts.test.js"],

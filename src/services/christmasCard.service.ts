@@ -60,8 +60,13 @@ export async function christmasCardForOrder(
   });
   if (decision) return result(decision.given ? "GIVEN" : "DECLINED");
   if (given === undefined) return result(completed ? "CONFIRM" : "REMIND");
+  const driver = await tx.user.findUnique({
+    where: { id: driverId }, select: { firstName: true, lastName: true }
+  });
+  const driverName = [driver?.firstName, driver?.lastName].filter(Boolean).join(" ").trim() || null;
   await tx.christmasCardDecision.create({
-    data: { orderId, customerId: order.customerId, year: CHRISTMAS_CARD_YEAR, given, decidedAt: now }
+    data: { orderId, customerId: order.customerId, year: CHRISTMAS_CARD_YEAR, given, decidedAt: now,
+      recordedByDriverId: driverId, recordedByDriverName: driverName, attributionSource: "AUTHENTICATED_DRIVER" }
   });
   return result(given ? "GIVEN" : "DECLINED");
 }

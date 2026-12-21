@@ -20,6 +20,7 @@ import { BndEmailControls } from "./BndEmailControls";
 import { DispatchToggleControl } from "./DispatchToggleControl";
 import { DispatcherPinboard } from "./DispatcherPinboard";
 import { DispatcherStandards } from "./DispatcherStandards";
+import { ChristmasCards } from "./ChristmasCards";
 import { CustomerCare, CheckInResults } from "./CustomerCare";
 import { StaffManagement } from "./StaffManagement";
 import { PrivacyRequests } from "./PrivacyRequests";
@@ -245,6 +246,7 @@ type ActiveTab =
   | "CATALOG"
   | "PICKUP_LOCATIONS"
   | "CUSTOMERS"
+  | "CHRISTMAS_CARDS"
   | "CUSTOMER_FOLLOW_UPS"
   | "DISPATCHER_PINBOARD"
   | "DISPATCHER_STANDARDS"
@@ -822,6 +824,7 @@ const [activeCustomerSearchField, setActiveCustomerSearchField] =
 
   const autoRefreshPaused =
     activeTab === "HELP" ||
+    activeTab === "CHRISTMAS_CARDS" ||
     activeTab === "CUSTOMER_FOLLOW_UPS" ||
     activeTab === "CREATE_MANUAL_ORDER" ||
     activeTab === "GROWTH_COMMAND_CENTRE" ||
@@ -7518,6 +7521,11 @@ const handleSaveEditedOrder = async (orderId: string) => {
 
             <div id="dispatcher-more-controls" hidden={!showMoreControls} className="space-y-5 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
               <nav aria-label="More dispatcher pages" className="flex flex-wrap gap-3 text-base">
+                {(currentUser?.role === "ADMIN" || currentUser?.role === "DISPATCHER") && <button
+                  onClick={() => setActiveTab("CHRISTMAS_CARDS")}
+                  aria-pressed={activeTab === "CHRISTMAS_CARDS"}
+                  className={`px-4 py-2 rounded-lg font-semibold transition ${activeTab === "CHRISTMAS_CARDS" ? "bg-red-600 hover:bg-red-700" : "bg-zinc-800 hover:bg-zinc-700"}`}
+                >Christmas Cards</button>}
                 {currentUser?.role === "ADMIN" && <button
                   onClick={() => setActiveTab("LOGOUT_LOG")}
                   aria-pressed={activeTab === "LOGOUT_LOG"}
@@ -7703,6 +7711,7 @@ const handleSaveEditedOrder = async (orderId: string) => {
         <DispatcherHelp key={token} token={token} onNavigate={setActiveTab}
           onSessionExpired={handleLogout} />
       </div>
+      {activeTab === "CHRISTMAS_CARDS" && (currentUser?.role === "ADMIN" || currentUser?.role === "DISPATCHER") && <div className="max-w-7xl mx-auto px-6 py-6"><ChristmasCards key={token} token={token} /></div>}
       <div hidden={activeTab !== "CUSTOMER_FOLLOW_UPS"} className="max-w-7xl mx-auto px-6 py-6">
         <CustomerCare key={token} token={token} onOpenCountChange={setCustomerFollowUpCount} />
       </div>
@@ -8046,7 +8055,7 @@ const handleSaveEditedOrder = async (orderId: string) => {
             onPresetDays={applyDispatcherPerformanceDatePreset}
             onRefresh={() => token && void fetchDispatcherPerformance(token, true)}
           />
-        ) : activeTab === "PRIVACY_REQUESTS" || activeTab === "LOGOUT_LOG" || activeTab === "HELP" || activeTab === "CUSTOMER_FOLLOW_UPS" || activeTab === "DRIVERS" || activeTab === "DISPATCHER_PINBOARD" || activeTab === "DISPATCHER_STANDARDS" ? null : activeTab === "CATALOG" ? (
+        ) : activeTab === "PRIVACY_REQUESTS" || activeTab === "LOGOUT_LOG" || activeTab === "HELP" || activeTab === "CHRISTMAS_CARDS" || activeTab === "CUSTOMER_FOLLOW_UPS" || activeTab === "DRIVERS" || activeTab === "DISPATCHER_PINBOARD" || activeTab === "DISPATCHER_STANDARDS" ? null : activeTab === "CATALOG" ? (
           renderCatalogAdmin()
         ) : activeTab === "PICKUP_LOCATIONS" ? (
           renderPickupLocations()
