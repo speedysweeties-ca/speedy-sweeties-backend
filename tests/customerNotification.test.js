@@ -131,3 +131,37 @@ test('customer notification diagnostics distinguish skips, provider failure and 
   assert(events.every(e => e.orderNumber === 501));
   for (const secret of [id, 'private-device', 'private-provider-body', 'private-db-body']) assert(!JSON.stringify(events).includes(secret));
 });
+
+test('out-for-delivery alerts use only the assigned driver’s given name; rewards and fallback stay generic', () => {
+  const order = { ...row(), assignedDriver: { firstName: '  Mary\n Ann  ', lastName: 'PrivateSurname' } };
+  const message = customerNotificationMessage(order, 'ORDER_OUT_FOR_DELIVERY');
+  assert.equal(message.notification.body, 'Mary Ann is on the way with your order! Open the app to check your total.');
+  assert(!JSON.stringify(message).includes('PrivateSurname'));
+  assert(!JSON.stringify(message.data).includes('Mary'));
+  assert.equal(customerNotificationMessage(order, 'LOYALTY_REWARD_EARNED').notification.body, 'Open the app to check your rewards.');
+  for (const assignedDriver of [undefined, null, { firstName: null }, { firstName: ' \n ' }]) {
+    assert.equal(customerNotificationMessage({ ...order, assignedDriver }, 'ORDER_OUT_FOR_DELIVERY').notification.body,
+      'Open the app to check your order update.');
+  }
+});
+
+test('sender rereads driver assignment for each eligible send', async () => {
+  let current = { ...row(), assignedDriver: { firstName: 'Rob' } };
+  const sent = [];
+  const notify = createCustomerOrderNotifier({ findOrder: async () => current,
+    send: async message => sent.push(message), clearInvalidToken: async () => {} });
+  await notify(id, 'ORDER_OUT_FOR_DELIVERY');
+  current = { ...current, assignedDriver: { firstName: 'Miles' } };
+  await notify(id, 'ORDER_OUT_FOR_DELIVERY');
+  assert.match(sent[0].notification.body, /^Rob is on the way/);
+  assert.match(sent[1].notification.body, /^Miles is on the way/);
+  assert.equal(sent[0].data.eventId, sent[1].data.eventId);
+});
+
+test('customer-facing driver names preserve compound and accented given names and stay bounded', () => {
+  const { customerDriverFirstName } = require('../dist/utils/customerDriverName');
+  assert.equal(customerDriverFirstName('  Jean-Luc\tJosé  '), 'Jean-Luc José');
+  assert.equal(customerDriverFirstName('\n\u0000\t'), null);
+  assert.equal(customerDriverFirstName(123), null);
+  assert.equal(customerDriverFirstName('A'.repeat(200)).length, 80);
+});

@@ -66,8 +66,17 @@ notifications are unchanged. No application send retry/outbox or new service is
 introduced. Removed/erased/closed-inappropriate/expired events are skipped.
 
 The existing notification+data envelope, type and Android channel are retained.
-Bodies are generic; no amount, address, name, phone/email, item description or
-access/tracking credential is included. New data strings are `orderReference` (a
+As of December 14, 2026, out-for-delivery bodies include the currently assigned
+driver’s given name when available and ask the customer to open the app for the
+total. Only the bounded, whitespace-normalized `assignedDriver.firstName` is used;
+a surname is never inferred or included. Missing names and rewards use the existing
+generic bodies. No amount, customer name, address, phone/email, item description or
+access/tracking credential is included. The data payload is unchanged. Existing
+Android versions replace foreground notification text with a generic prompt;
+changing that behavior requires a separate Android release. Website tracking
+uses the additive `driver.firstName` field alongside the existing receipt total,
+refreshing it with the current assignment. The existing `driver.name` field stays
+compatible with older clients. New data strings are `orderReference` (a
 non-secret `nr1_` routing reference), `notificationSchema: "1"`, `eventId`, `occurredAtMillis`
 and `expiresAtMillis`. The reference and event identity are domain-separated HMAC-SHA-256 values using the existing server JWT key and persisted order/event facts. Neither is accepted for authentication or legacy UUID tracking. The actual UUID is a legacy access capability and is never included in customer notifications. Android matches the reference through authenticated metadata for its own held order; there is no public reference-to-order lookup. A separate JWT-key rotation changes references: previously queued unmatched hints become unavailable safely until metadata is refreshed. Retries do not refresh identity or age.
 Status remains a routing hint, never an authoritative client status update.
