@@ -2,6 +2,7 @@ import { dispatcherRelease } from "./dispatcherRelease";
 import { RELEASE_LOGIN_KEY } from "./releaseController";
 import { useReleaseBlocker } from "./useReleaseBlocker";
 import { DispatcherUpdate } from "./DispatcherUpdate";
+import { ChristmasEveReminder } from "./ChristmasEveReminder";
 import { CustomerAddresses, type SavedAddress } from "./CustomerAddresses";
 import { initialCustomerAddress } from "./customerAddressSelection";
 import { RoutingPreviewMap } from "./RoutingPreviewEnhancerOriginalPins";
@@ -7334,6 +7335,7 @@ const handleSaveEditedOrder = async (orderId: string) => {
       <DispatcherUpdate signedIn />
       <div className="border-b border-zinc-800 bg-zinc-900/70 backdrop-blur">
         <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
+          <ChristmasEveReminder />
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h1 className="text-3xl font-bold">Dispatcher Dashboard</h1>
