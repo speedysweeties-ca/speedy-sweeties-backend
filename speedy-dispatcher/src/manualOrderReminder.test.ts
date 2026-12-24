@@ -29,3 +29,17 @@ test('midnight and later history loads remove stale reminder without losing prod
   assert.deepEqual(withChristmasReminder([reminder], christmas), [blank]);
   assert.deepEqual(withChristmasReminder(withChristmasReminder([product], eve), eve), [reminder, product]);
 });
+
+test('short reminder stays one item under comma-separated order parsing', () => {
+  assert.equal(CHRISTMAS_EVE_REMINDER, 'Please remind customers stores are closed tomorrow');
+  assert.equal(CHRISTMAS_EVE_REMINDER.includes(','), false);
+});
+test('previous orders with the old whole or split reminder load only the short reminder', () => {
+  const legacy = { itemName: `${CHRISTMAS_EVE_REMINDER}, Christmas Day`, quantity: '1' };
+  const fragment = { itemName: 'Christmas Day', quantity: '1' };
+  assert.deepEqual(withChristmasReminder([legacy, product], eve), [reminder, product]);
+  assert.deepEqual(withChristmasReminder([reminder, fragment, product], eve), [reminder, product]);
+  assert.deepEqual(withChristmasReminder([reminder, fragment, product], christmas), [product]);
+  assert.deepEqual(withChristmasReminder([legacy, product], christmas), [product]);
+  assert.deepEqual(withChristmasReminder([fragment, product], christmas), [fragment, product]);
+});
