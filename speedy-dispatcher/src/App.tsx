@@ -2,7 +2,8 @@ import { dispatcherRelease } from "./dispatcherRelease";
 import { RELEASE_LOGIN_KEY } from "./releaseController";
 import { useReleaseBlocker } from "./useReleaseBlocker";
 import { DispatcherUpdate } from "./DispatcherUpdate";
-import { ChristmasEveReminder } from "./ChristmasEveReminder";
+import { useChristmasEve } from "./useChristmasEve";
+import { isChristmasReminder, withChristmasReminder } from "./manualOrderReminder";
 import { CustomerAddresses, type SavedAddress } from "./CustomerAddresses";
 import { initialCustomerAddress } from "./customerAddressSelection";
 import { RoutingPreviewMap } from "./RoutingPreviewEnhancerOriginalPins";
@@ -610,6 +611,11 @@ const initialManualOrderForm: ManualOrderForm = {
   items: [createEmptyManualOrderItem()],
 };
 
+const createInitialManualOrderForm = (): ManualOrderForm => ({
+  ...initialManualOrderForm,
+  items: withChristmasReminder([createEmptyManualOrderItem()]),
+});
+
 const initialPickupLocationForm: PickupLocationForm = {
   name: "",
   pickupType: "",
@@ -763,8 +769,15 @@ function App() {
   const [showMoreControls, setShowMoreControls] = useState(false);
 
   const [manualOrderForm, setManualOrderForm] = useState<ManualOrderForm>(
-    initialManualOrderForm
+    createInitialManualOrderForm
   );
+  const christmasEve = useChristmasEve();
+  useEffect(() => {
+    setManualOrderForm(current => ({
+      ...current, items: withChristmasReminder(current.items),
+    }));
+    setItemSuggestions({});
+  }, [christmasEve, activeTab]);
 
   const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
   const [editOrderForm, setEditOrderForm] = useState<EditOrderForm | null>(null);
@@ -811,7 +824,8 @@ const [activeCustomerSearchField, setActiveCustomerSearchField] =
   const dispatcherPerformanceOverFiveMinutesOnlyRef = useRef(false);
 
   const manualFormIsDirty = useMemo(() => {
-    return JSON.stringify(manualOrderForm) !== JSON.stringify(initialManualOrderForm);
+    const basket = manualOrderForm.items.filter(item => !isChristmasReminder(item));
+    return JSON.stringify({ ...manualOrderForm, items: basket }) !== JSON.stringify(initialManualOrderForm);
   }, [manualOrderForm]);
 
   useReleaseBlocker(!token || loginLoading || activeTab !== "LIVE_ORDERS" ||
@@ -3041,7 +3055,7 @@ const [activeCustomerSearchField, setActiveCustomerSearchField] =
     setEmail("");
     setPassword("");
     setActiveTab("LIVE_ORDERS");
-    setManualOrderForm(initialManualOrderForm);
+    setManualOrderForm(createInitialManualOrderForm());
     setSelectedCustomer(null);
     customerSearchRequestIdRef.current += 1;
     manualEntryStartedAtRef.current = null;
@@ -3901,7 +3915,9 @@ const handleSaveEditedOrder = async (orderId: string) => {
       itemNumber: index + 1,
     }));
 
-    const hasAnyItemName = cleanedItems.some((item) => item.name);
+    const hasAnyItemName = manualOrderForm.items.some(
+      item => item.itemName.trim() && !isChristmasReminder(item)
+    );
 
     if (!hasAnyItemName) {
       alert("At least one item name is required.");
@@ -3988,7 +4004,7 @@ const handleSaveEditedOrder = async (orderId: string) => {
         alert(data.addressBookFull
           ? "Manual order created successfully. The address was saved to the customer profile, but the saved-address list is full (20). Remove an unused saved address to make room."
           : "Manual order created successfully");
-        setManualOrderForm(initialManualOrderForm);
+        setManualOrderForm(createInitialManualOrderForm());
         setSelectedCustomer(null);
         customerSearchRequestIdRef.current += 1;
         manualEntryStartedAtRef.current = null;
@@ -4017,7 +4033,7 @@ const handleSaveEditedOrder = async (orderId: string) => {
 
     if (!shouldDiscard) return;
 
-    setManualOrderForm(initialManualOrderForm);
+    setManualOrderForm(createInitialManualOrderForm());
     setSelectedCustomer(null);
     customerSearchRequestIdRef.current += 1;
     manualEntryStartedAtRef.current = null;
@@ -7335,7 +7351,6 @@ const handleSaveEditedOrder = async (orderId: string) => {
       <DispatcherUpdate signedIn />
       <div className="border-b border-zinc-800 bg-zinc-900/70 backdrop-blur">
         <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col gap-4">
-          <ChristmasEveReminder />
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h1 className="text-3xl font-bold">Dispatcher Dashboard</h1>
@@ -8268,7 +8283,9 @@ const handleSaveEditedOrder = async (orderId: string) => {
                 token={token}
                 disabled={manualOrderLoading}
                 onLoad={(fields) => {
-                  setManualOrderForm((prev) => ({ ...prev, ...fields }));
+                  setManualOrderForm((prev) => ({
+                    ...prev, ...fields, items: withChristmasReminder(fields.items),
+                  }));
                   setItemSuggestions({});
                 }}
               />
