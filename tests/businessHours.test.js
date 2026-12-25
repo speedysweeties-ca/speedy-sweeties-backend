@@ -120,11 +120,48 @@ test('failed refresh keeps the saved schedule and does not retry until the next 
 
 test('missing/corrupt cache and failed storage never cause customer checks to call Google', async t => {
   const h = harness(t);
-  assert.equal((await controller.getCurrentBusinessStatus()).source,'fallback');
+  assert.equal((await controller.getCurrentBusinessStatus(new Date('2026-11-03T18:00:00Z'))).source,'fallback');
   h.rows.set('business-hours:schedule:synthetic-place','broken JSON');
-  assert.equal((await controller.getCurrentBusinessStatus()).source,'fallback');
+  assert.equal((await controller.getCurrentBusinessStatus(new Date('2026-11-03T18:00:00Z'))).source,'fallback');
   assert.equal(h.calls(),0);
   replaceForTest(t, prisma,'$executeRaw',async()=>{throw new Error('synthetic storage unavailable');});
   await assert.rejects(service.refreshBusinessHours(new Date('2026-11-03T08:00:00Z')));
   assert.equal(h.calls(),0);
+});
+
+
+test('owner Christmas closure blocks ordering through 9:59:59 Toronto even when hours storage fails', async t => {
+  let reads = 0;
+  replaceForTest(t, service, 'readSavedBusinessHours', async () => {
+    reads++;
+    throw new Error('synthetic storage unavailable');
+  });
+  for (const at of ['2026-12-25T05:00:00Z', '2026-12-25T18:00:00Z',
+    '2026-12-26T08:00:00Z', '2026-12-26T14:30:00Z', '2026-12-26T14:59:59.999Z']) {
+    const status = await controller.getCurrentBusinessStatus(new Date(at));
+    assert.equal(status.success, true);
+    assert.equal(status.source, 'google_places'); // Existing website/mobile contract.
+    assert.equal(status.overrideSource, 'owner');
+    assert.equal(status.isOpen, false);
+    assert.equal(status.estimatedDelivery, null);
+    assert.match(status.nextOpenText, /December 26 at 10:00 AM/);
+    assert.equal(Date.parse(status.reopensAt), Date.parse('2026-12-26T15:00:00Z'));
+    assert.equal(await controller.isBusinessConfirmedClosed(new Date(at)), true);
+  }
+  assert.equal(reads, 0);
+});
+
+test('Christmas closure expires exactly at 10am and preserves ordinary hours outside the one-time window', async t => {
+  const h = harness(t);
+  h.rows.set('business-hours:schedule:synthetic-place', JSON.stringify(saved()));
+  for (const at of ['2026-12-24T18:00:00Z', '2026-12-26T15:00:00Z',
+    '2026-12-26T18:00:00Z', '2027-12-25T18:00:00Z']) {
+    const status = await controller.getCurrentBusinessStatus(new Date(at));
+    assert.equal(status.isOpen, true);
+    assert.equal(status.overrideSource, undefined);
+    assert.equal(await controller.isBusinessConfirmedClosed(new Date(at)), false);
+  }
+  assert.equal((await controller.getCurrentBusinessStatus(new Date('2026-12-25T04:59:59.999Z'))).overrideSource, undefined);
+  assert.equal((await controller.getCurrentBusinessStatus(new Date('2026-12-27T02:00:00Z'))).isOpen, false);
+  assert.equal(h.calls(), 0);
 });
