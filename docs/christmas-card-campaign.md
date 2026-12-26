@@ -1,6 +1,7 @@
 # Christmas card campaign 2026 — driver backend
 
-Dec 1, 2026 00:00 to Jan 1, 2027 00:00 America/Toronto, exclusive end.
+Driver reminders and confirmations: Dec 1, 2026 00:00 to Dec 26, 2026 00:00 America/Toronto, exclusive end.
+The owner ended reminders after Christmas Day. The staff report retains its original December 1–January 1 window.
 Every authenticated driver may check and record card state for their own assigned orders.
 All drivers share the customer/campaign record, including matches by normalized phone.
 No customer endpoint, order item, receipt, or lifecycle change. Staff reporting was added December 14 (below).
@@ -65,3 +66,23 @@ rollback stops new actor capture until restored, so note that time window.
 Help guides: navigation, order-lifecycle, christmas-cards. Example questions: “Who has not received a card
 since December 1?” “Which driver gave this customer a card?” Follow-up: “Does No
 card recorded mean the driver answered No?” Staff UI remains read-only.
+
+
+## December 26 — end driver reminders
+
+The backend now returns HTTP 200 with `success: true, status: INACTIVE` for
+card checks from December 26 midnight Toronto onward. Existing Android and iOS
+clients suppress the delivery reminder and Yes/No question on that response.
+New card writes return HTTP 403/INACTIVE before any card transaction. Previously
+recorded cards, driver attribution and the staff report remain intact; the report
+keeps its original full-December window. No mobile build, schema migration,
+environment setting, dependency or paid resource change is needed.
+
+The locally date-gated Check Christmas card history button can remain until
+January 1 in existing apps; it cannot create a new confirmation. An already-open
+reminder may remain until the screen is refreshed or the app is reopened. Network
+failures can still show the existing card-check recovery UI. The backend cannot
+remove local controls from an installed app.
+
+Help guides reviewed: order-lifecycle and christmas-cards. Example questions:
+“Why did Christmas card reminders stop?” and “Can I still see who received a card?”

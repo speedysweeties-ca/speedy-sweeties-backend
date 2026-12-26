@@ -21,7 +21,7 @@ function fixture() {
   return { tx, orders, decisions };
 }
 test('campaign uses exact Toronto boundaries for every identified driver', () => {
-  for (const [date, expected] of [['2026-12-01T04:59:59.999Z', false], ['2026-12-01T05:00:00Z', true], ['2027-01-01T04:59:59.999Z', true], ['2027-01-01T05:00:00Z', false]]) {
+  for (const [date, expected] of [['2026-12-01T04:59:59.999Z', false], ['2026-12-01T05:00:00Z', true], ['2026-12-26T04:59:59.999Z', true], ['2026-12-26T05:00:00Z', false], ['2026-12-26T17:00:00Z', false], ['2027-12-01T05:00:00Z', false]]) {
     for (const driver of drivers) assert.equal(christmasCampaignActive(driver, new Date(date)), expected);
   }
   for (const invalid of ['', '   ']) assert.equal(christmasCampaignActive(invalid, now()), false);
@@ -61,7 +61,7 @@ test('refuses another driver’s order, unassigned, incomplete, erased, cancelle
 });
 test('expiry while waiting for the lock fails closed', async () => {
   const { tx, decisions } = fixture(); let calls = 0;
-  const clock = () => new Date(calls++ ? '2027-01-01T05:00:00Z' : '2027-01-01T04:59:59Z');
+  const clock = () => new Date(calls++ ? '2026-12-26T05:00:00Z' : '2026-12-26T04:59:59Z');
   assert.equal((await christmasCardForOrder(tx, rob, 'a', true, clock)).httpStatus, 403);
   assert.equal(decisions.size, 0);
 });
@@ -102,4 +102,22 @@ test('retry by another driver cannot replace the original actor or date', async 
   orders.set('a', { ...completed, assignedDriverId: 'driver-miles' });
   assert.equal((await christmasCardForOrder(tx, 'driver-miles', 'a', true, now)).status, 'GIVEN');
   assert.deepEqual(decisions.get('a'), original);
+});
+
+
+test('shutdown suppresses active and completed reminders and refuses writes without changing records', async () => {
+  const { tx, orders, decisions } = fixture();
+  await christmasCardForOrder(tx, rob, 'a', true, now);
+  const before = structuredClone({ orders, decisions });
+  const stopped = () => new Date('2026-12-26T05:00:00Z');
+  tx.$executeRaw = async () => { assert.fail('inactive campaign must not acquire a database lock'); };
+  for (const driver of drivers) {
+    for (const id of ['a', 'b']) {
+      assert.deepEqual(await christmasCardForOrder(tx, driver, id, undefined, stopped), { status: 'INACTIVE', httpStatus: 200 });
+      for (const given of [true, false]) {
+        assert.deepEqual(await christmasCardForOrder(tx, driver, id, given, stopped), { status: 'INACTIVE', httpStatus: 403 });
+      }
+    }
+  }
+  assert.deepEqual({ orders, decisions }, before);
 });
