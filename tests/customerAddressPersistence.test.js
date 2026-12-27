@@ -118,6 +118,7 @@ const installOrderCreationDatabase = (t, initialCustomer = null) => {
       : null,
     addresses: [],
     orders: [],
+    loyaltyRedemptions: [],
     customerUpdates: []
   };
 
@@ -129,6 +130,9 @@ const installOrderCreationDatabase = (t, initialCustomer = null) => {
       $executeRaw: async () => 1,
       $queryRawUnsafe: async () => [],
       privacyDeletedIdentity: { findUnique: async () => null, findFirst: async () => null },
+      orderLoyaltyRedemption: {
+        create: async ({ data }) => { database.loyaltyRedemptions.push(data); return data; }
+      },
       customerAddress: {
         findMany: async () => clone(database.addresses),
         updateMany: async ({ data }) => { database.addresses.forEach(a => Object.assign(a, data)); },
@@ -449,6 +453,9 @@ test("NEEDS_REVIEW orders retain existing loyalty reward processing", async (t) 
   assert.equal(database.database.customer.addressLine1, "99 New Street");
   assert.equal(database.database.customer.loyaltyFreeDelivery, false);
   assert.equal(database.database.customer.loyaltyRewardsUsed, 3);
+  assert.deepEqual(database.database.loyaltyRedemptions, [
+    { orderId: database.database.orders[0].id, customerId: "customer-1" }
+  ]);
 });
 
 test("a transaction failure rolls back a customer address update", async (t) => {

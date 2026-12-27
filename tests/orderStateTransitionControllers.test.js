@@ -210,7 +210,10 @@ const installTransitionHarness = (t, options = {}) => {
         return [clone(currentOrder)];
       },
       orderItem: { findMany: async () => clone(currentOrder.items) },
+      orderLoyaltyRedemption: { findUnique: async () => null },
       order: {
+        updateMany: (...args) => prisma.order.updateMany(...args),
+        findUniqueOrThrow: (...args) => prisma.order.findUniqueOrThrow(...args),
         findUnique: async ({ where }) =>
           where.id === currentOrder?.id ? clone(currentOrder) : null,
         update: async ({ where, data }) => {
