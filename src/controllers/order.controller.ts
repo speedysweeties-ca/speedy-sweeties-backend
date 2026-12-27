@@ -39,6 +39,7 @@ import {
 import {
   getCurrentLoyaltyMonth,
   redeemFreeDeliveryRewardForOrder,
+  restoreCancelledOrderLoyalty,
   sendCustomerLoyaltyNotification
 } from "../services/loyalty.service";
 import { getFirstDispatchAttribution } from "../utils/dispatchAttribution";
@@ -718,6 +719,12 @@ const createOrder = async (
       }
     });
 
+    if (loyaltyRedemption.result.rewardRedeemed) {
+      await tx.orderLoyaltyRedemption.create({
+        data: { orderId: createdOrder.id, customerId: customer.id }
+      });
+    }
+
     await tx.customer.update({
       where: { id: customer.id },
       data: customerAddressUpdate
@@ -1280,20 +1287,26 @@ export const updateOrderStatusController = async (
     return;
   }
 
-  const transitionUpdate = await prisma.order.updateMany({
-    where: {
-      id,
-      orderStatus: existingOrder.orderStatus
-    },
-    data: {
-      orderStatus: OrderStatus.CANCELLED,
-      cancelledAt: new Date(),
-      cancelledFromStatus: existingOrder.orderStatus,
-      cancellationReason: cleanedCancellationReason
-    }
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    const transitionUpdate = await tx.order.updateMany({
+      where: {
+        id,
+        orderStatus: existingOrder.orderStatus
+      },
+      data: {
+        orderStatus: OrderStatus.CANCELLED,
+        cancelledAt: new Date(),
+        cancelledFromStatus: existingOrder.orderStatus,
+        cancellationReason: cleanedCancellationReason
+      }
+    });
+
+    if (transitionUpdate.count === 0) return null;
+    await restoreCancelledOrderLoyalty(tx, id);
+    return tx.order.findUniqueOrThrow({ where: { id }, include: orderInclude });
   });
 
-  if (transitionUpdate.count === 0) {
+  if (!updatedOrder) {
     res.status(409).json({
       success: false,
       code: "INVALID_ORDER_TRANSITION",
@@ -1301,11 +1314,6 @@ export const updateOrderStatusController = async (
     });
     return;
   }
-
-  const updatedOrder = await prisma.order.findUniqueOrThrow({
-    where: { id },
-    include: orderInclude
-  });
 
   res.status(200).json({
     success: true,

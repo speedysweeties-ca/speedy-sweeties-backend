@@ -215,11 +215,12 @@ model Customer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  cardDecisions     ChristmasCardDecision[]
-  savedAddresses    CustomerAddress[]
-  orders            Order[]
-  retentionMessages RetentionMessage[]
-  privacyAccess     PrivacyAccessCredential[]
+  cardDecisions      ChristmasCardDecision[]
+  savedAddresses     CustomerAddress[]
+  orders             Order[]
+  retentionMessages  RetentionMessage[]
+  privacyAccess      PrivacyAccessCredential[]
+  loyaltyRedemptions OrderLoyaltyRedemption[]
 
   @@index([normalizedPhone])
   @@index([normalizedFullName])
@@ -366,6 +367,7 @@ model Order {
   dispatchEditPauses OrderEditPause[]
   helpRequest        DeliveryHelpRequest?
   checkInEvents      DeliveryCheckInEvent[]
+  loyaltyRedemption  OrderLoyaltyRedemption?
 
   @@index([customerId])
   @@index([orderSource])
@@ -384,6 +386,18 @@ model Order {
   @@index([cancelledAt])
   @@index([cancelledFromStatus])
   @@index([geocodeStatus])
+}
+
+// Immutable redemption ownership survives order contact edits. No inferred history.
+model OrderLoyaltyRedemption {
+  orderId    String    @id
+  customerId String?
+  redeemedAt DateTime  @default(now())
+  refundedAt DateTime?
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
 }
 
 // Request credentials and audit records deliberately survive Customer deletion.

@@ -279,11 +279,11 @@ export const dispatcherHelpKnowledge: HelpArticle[] = [
   {
     id: "cancel-order",
     title: "Cancel an active order",
-    reviewedAt: "2026-10-24",
+    reviewedAt: "2026-12-27",
     roles: ["ADMIN", "DISPATCHER"],
     destination: "LIVE_ORDERS",
-    evidence: ["speedy-dispatcher/src/App.tsx", "docs/order-status-state-machine.md"],
-    content: "Open Live Orders, confirm the order number and customer, then Cancel Order. Enter the optional cancellation reason and confirm the second prompt. Cancelling either prompt leaves the order unchanged. A confirmed cancellation retains the order in history as CANCELLED and does not count it as a completed delivery or toward loyalty. Delivered and already cancelled orders cannot be cancelled again or reopened through this interface. Coordinate with the assigned driver when a delivery is underway. Cancelling an order does not itself establish a refund, fee or payment-reversal policy; check with the owner for those decisions.",
+    evidence: ["speedy-dispatcher/src/App.tsx", "docs/order-status-state-machine.md", "src/controllers/order.controller.ts", "src/services/loyalty.service.ts", "docs/loyalty-cancellation.md"],
+    content: "Open Live Orders, confirm the order number and customer, then Cancel Order. Enter the optional cancellation reason and confirm the second prompt. Cancelling either prompt leaves the order unchanged. A confirmed cancellation retains the order in history as CANCELLED and does not count it as a completed delivery or toward loyalty. If this order used a free-delivery reward recorded by the updated backend, cancellation restores that reward once to the original customer, including across a month change. It does not add a completed delivery. Older orders without a recorded redemption need owner review; notes alone are not proof. Delivered and already cancelled orders cannot be cancelled again or reopened through this interface. Coordinate with the assigned driver when a delivery is underway. Cancelling an order does not itself establish a refund, fee or payment-reversal policy; check with the owner for those decisions.",
   },
   {
     id: "saved-notes",
