@@ -46,6 +46,7 @@ const autoDispatchOrder = (id, orderNumber, overrides = {}) => ({
   orderNumber,
   orderStatus: OrderStatus.PLACED,
   assignedDriverId: null,
+  duplicateReviewRequired: false,
   assignedAt: null,
   dispatchedAt: null,
   acceptedAt: null,
@@ -221,6 +222,7 @@ const installAllocationHarness = (t, options) => {
                 id: order.id,
                 orderStatus: order.orderStatus,
                 assignedDriverId: order.assignedDriverId,
+                duplicateReviewRequired: order.duplicateReviewRequired,
                 assignedAt: order.assignedAt,
                 dispatchedAt: order.dispatchedAt,
                 acceptedAt: order.acceptedAt,
@@ -243,6 +245,7 @@ const installAllocationHarness = (t, options) => {
             !order ||
             order.orderStatus !== where.orderStatus ||
             order.assignedDriverId !== where.assignedDriverId
+            || (where.duplicateReviewRequired !== undefined && order.duplicateReviewRequired !== where.duplicateReviewRequired)
           ) {
             return { count: 0 };
           }
@@ -292,6 +295,37 @@ const installAllocationHarness = (t, options) => {
 const directRouteDurations = (driverADuration = 60, driverBDuration = 120) => ({
   "driver-a->customer": driverADuration,
   "driver-b->customer": driverBDuration
+});
+
+test('duplicate review hold prevents routes, driver allocation and repeated auto attempts', async t => {
+  const harness = installAllocationHarness(t, {
+    orders: [autoDispatchOrder('held-order', 321, { duplicateReviewRequired: true })],
+    drivers: [allocationDriver('driver-a', 'Alpha', 43.51)],
+    routeDurations: directRouteDurations()
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assert.deepEqual(await autoDispatchCreatedOrderWithPickupPlan('held-order'), {
+      dispatched: false, reason: 'DUPLICATE_REVIEW_REQUIRED'
+    });
+  }
+  assert.equal(harness.getRouteFetchCount(), 0);
+  assert.equal(harness.getTransactionCount(), 0);
+  assert.equal(harness.getDispatchEvents().length, 0);
+  assert.equal(harness.orderRows.get('held-order').assignedDriverId, null);
+});
+
+test('a review hold appearing during routing is rechecked under the order lock', async t => {
+  const harness = installAllocationHarness(t, {
+    orders: [autoDispatchOrder('held-order', 322)],
+    drivers: [allocationDriver('driver-a', 'Alpha', 43.51)],
+    routeDurations: directRouteDurations(),
+    beforeTransaction: ({ orderRows }) => { orderRows.get('held-order').duplicateReviewRequired = true; }
+  });
+  assert.deepEqual(await autoDispatchCreatedOrderWithPickupPlan('held-order'), {
+    dispatched: false, reason: 'DUPLICATE_REVIEW_REQUIRED'
+  });
+  assert.equal(harness.orderRows.get('held-order').assignedDriverId, null);
+  assert.equal(harness.getDispatchEvents().length, 0);
 });
 
 test("automatic allocation chooses shortest direct travel time, then distance and identity", () => {

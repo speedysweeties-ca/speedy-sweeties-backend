@@ -41,6 +41,7 @@ test('privacy lifecycle on isolated synthetic PostgreSQL', { skip: process.env.P
       customerId: customer.id, customerName: customer.fullName, phone: customer.phone, email: customer.email || '',
       addressLine1: customer.addressLine1, city: customer.city, province: customer.province, unitNumber: '2', buzzCode: '123',
       itemsText: 'private text', additionalNotes: 'private instructions', fcmToken: 'synthetic-push',
+      submissionFingerprint: 'synthetic-private-submission-fingerprint', possibleDuplicateOrderNumber: 123, duplicateReviewRequired: true,
       trackingTokenHash: createHash('sha256').update(trackingToken).digest('hex'), trackingTokenExpiresAt: new Date(Date.now() + 86400000),
       paymentMethod: 'CASH', orderSource: 'IOS_APP', orderStatus: status,
       items: { create: { name: 'Synthetic water', quantity: 2, price: '3.50' } },
@@ -183,6 +184,7 @@ test('privacy lifecycle on isolated synthetic PostgreSQL', { skip: process.env.P
       assert.equal(await db.privacyAccessCredential.count({ where: { customerId: c.id } }), 0);
       const erased = await db.order.findUnique({ where: { id: source.order.id }, include: { digitalReceipt: true, items: true, helpRequest: true } });
       assert.equal(erased.phone, ''); assert.equal(erased.addressLine1, ''); assert.equal(erased.customerId, null);
+      assert.equal(erased.submissionFingerprint, null); assert.equal(erased.possibleDuplicateOrderNumber, null); assert.equal(erased.duplicateReviewRequired, false);
       assert.equal(erased.trackingTokenHash, null); assert.equal(erased.fcmToken, null); assert.equal(erased.helpRequest, null);
       assert.equal(erased.fcmTokenMutationId, null); assert(erased.fcmTokenRevision > 0);
       const notifications = new (require('../dist/services/customerNotificationToken.service').CustomerNotificationTokens)(db);

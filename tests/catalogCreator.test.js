@@ -51,6 +51,7 @@ const installOrderDatabase = (t, existingItem = null, lockedStatus = null, initi
   const tx = {
     systemSetting: { findUnique: async () => null },
     $queryRaw: async (query, ...values) => {
+      if (query.join("?").includes('"submissionFingerprint"')) return [];
       assert.match(query.join("?"), /FOR UPDATE/);
       return values.includes(order.id) ? [{ ...order, orderStatus: lockedStatus ?? order.orderStatus }] : [];
     },

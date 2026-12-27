@@ -18,6 +18,7 @@ import {
 } from "../services/orderStateTransition.service";
 import { recordDispatchEventBestEffort } from "../services/dispatcherPerformanceTracking.service";
 import { lockAssignableDriver } from "../utils/staffAccountLock";
+import { resolvedDuplicateReviewNotes } from "../services/duplicateOrderReview.service";
 
 type AssignDriverParams = {
   id: string;
@@ -273,12 +274,21 @@ export const assignDriverToOrderController = async (
 
   const assignmentUpdate = await prisma.$transaction(async tx => {
     // Keep the same order-then-driver lock order used by automatic dispatch.
-    await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${id} FOR UPDATE`;
+    const lockedOrders = await tx.$queryRaw<Array<{
+      id: string; duplicateReviewRequired: boolean;
+      possibleDuplicateOrderNumber: number | null; additionalNotes: string | null;
+    }>>`SELECT "id", "duplicateReviewRequired", "possibleDuplicateOrderNumber", "additionalNotes"
+        FROM "Order" WHERE "id" = ${id} FOR UPDATE`;
+    const heldOrder = lockedOrders[0]?.duplicateReviewRequired ? lockedOrders[0] : null;
     if (!await lockAssignableDriver(tx, driver.id, new Date())) return { count: 0 };
     return tx.order.updateMany({
       where: { id, orderStatus: existingOrder.orderStatus },
       data: {
         assignedDriverId: driver.id,
+        ...(heldOrder ? {
+          duplicateReviewRequired: false,
+          additionalNotes: resolvedDuplicateReviewNotes(heldOrder.additionalNotes, heldOrder.possibleDuplicateOrderNumber)
+        } : {}),
         assignedAt: wasAssignedToDifferentDriver ? now : existingOrder.assignedAt ?? now,
         ...(shouldMarkDispatched
           ? {

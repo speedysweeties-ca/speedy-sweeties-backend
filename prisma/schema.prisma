@@ -293,38 +293,41 @@ model ItemCatalog {
 }
 
 model Order {
-  privacyErasedAt        DateTime?
-  privacyRetainUntil     DateTime?
-  id                     String        @id @default(uuid())
-  orderNumber            Int           @unique @default(autoincrement())
-  fcmToken               String?
-  fcmTokenRevision       Int           @default(0)
-  fcmTokenMutationId     String?
-  customerName           String
-  addressLine1           String
-  unitNumber             String?
-  buzzCode               String?
-  city                   String
-  province               String
-  postalCode             String?
-  phone                  String
-  email                  String
-  itemsText              String
-  additionalNotes        String?
-  paymentMethod          PaymentMethod
-  orderSource            OrderSource   @default(UNKNOWN)
-  utmSource              String?
-  utmMedium              String?
-  utmCampaign            String?
-  utmContent             String?
-  utmTerm                String?
-  referralCode           String?
-  orderStatus            OrderStatus   @default(PLACED)
-  priority               OrderPriority @default(NORMAL)
-  trackingTokenHash      String?       @unique
-  trackingTokenExpiresAt DateTime?
-  createdAt              DateTime      @default(now())
-  updatedAt              DateTime      @updatedAt
+  privacyErasedAt              DateTime?
+  privacyRetainUntil           DateTime?
+  id                           String        @id @default(uuid())
+  orderNumber                  Int           @unique @default(autoincrement())
+  fcmToken                     String?
+  fcmTokenRevision             Int           @default(0)
+  fcmTokenMutationId           String?
+  customerName                 String
+  addressLine1                 String
+  unitNumber                   String?
+  buzzCode                     String?
+  city                         String
+  province                     String
+  postalCode                   String?
+  phone                        String
+  email                        String
+  itemsText                    String
+  additionalNotes              String?
+  paymentMethod                PaymentMethod
+  orderSource                  OrderSource   @default(UNKNOWN)
+  utmSource                    String?
+  utmMedium                    String?
+  utmCampaign                  String?
+  utmContent                   String?
+  utmTerm                      String?
+  referralCode                 String?
+  orderStatus                  OrderStatus   @default(PLACED)
+  priority                     OrderPriority @default(NORMAL)
+  submissionFingerprint        String?
+  duplicateReviewRequired      Boolean       @default(false)
+  possibleDuplicateOrderNumber Int?
+  trackingTokenHash            String?       @unique
+  trackingTokenExpiresAt       DateTime?
+  createdAt                    DateTime      @default(now())
+  updatedAt                    DateTime      @updatedAt
 
   createdByUserId      String?
   manualEntryStartedAt DateTime?
@@ -371,6 +374,7 @@ model Order {
 
   @@index([customerId])
   @@index([orderSource])
+  @@index([submissionFingerprint, orderStatus, createdAt])
   @@index([utmSource])
   @@index([utmCampaign])
   @@index([referralCode])

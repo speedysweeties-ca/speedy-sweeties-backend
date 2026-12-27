@@ -212,10 +212,19 @@ const installOrderCreationDatabase = (t, initialCustomer = null) => {
       };
       tx.$queryRaw = async (queryStrings, ...queryValues) => {
         const sql = queryStrings.join("?");
+        if (sql.includes('"submissionFingerprint"')) {
+          return database.orders.filter(row => row.submissionFingerprint === queryValues[0]
+            && !row.privacyErasedAt
+            && ["PLACED", "DISPATCHED", "ACCEPTED", "OUT_FOR_DELIVERY"].includes(row.orderStatus))
+            .sort((a, b) => a.orderNumber - b.orderNumber)
+            .slice(0, 1).map(row => ({ orderNumber: row.orderNumber }));
+        }
         if (sql.includes('FROM "Order"')) {
           assert.match(sql, /FOR UPDATE/, "order edits must hold the receipt coordination lock");
           const order = database.orders.find(row => row.id === queryValues[0]);
-          return order ? [{ id: order.id, orderStatus: order.orderStatus }] : [];
+          return order ? [{ id: order.id, orderStatus: order.orderStatus,
+            duplicateReviewRequired: order.duplicateReviewRequired,
+            possibleDuplicateOrderNumber: order.possibleDuplicateOrderNumber }] : [];
         }
         return queryValues.includes(database.customer?.id) ? [clone(database.customer)] : [];
       };
