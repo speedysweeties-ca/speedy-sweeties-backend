@@ -7419,6 +7419,11 @@ const handleSaveEditedOrder = async (orderId: string) => {
                 className={`px-4 py-2 rounded-lg font-semibold transition ${activeTab === "DISPATCHER_STANDARDS" ? "bg-red-600 hover:bg-red-700" : "bg-zinc-800 hover:bg-zinc-700"}`}
               >Dispatcher Standards</button>}
 
+              <button onClick={() => setActiveTab("SCHEDULING")} aria-pressed={activeTab === "SCHEDULING"}
+                className={`px-4 py-2 rounded-lg font-semibold transition ${activeTab === "SCHEDULING" ? "bg-red-600 hover:bg-red-700" : "bg-zinc-800 hover:bg-zinc-700"}`}>
+                Scheduling
+              </button>
+
               <button
                 onClick={() => setActiveTab("DRIVER_LOCATION")}
                 className={`px-4 py-2 rounded-lg font-semibold transition ${
@@ -7594,10 +7599,6 @@ const handleSaveEditedOrder = async (orderId: string) => {
                   }`}
                 >
                   Staff
-                </button>
-                <button onClick={() => setActiveTab("SCHEDULING")} aria-pressed={activeTab === "SCHEDULING"}
-                  className={`px-4 py-2 rounded-lg font-semibold transition ${activeTab === "SCHEDULING" ? "bg-red-600 hover:bg-red-700" : "bg-zinc-800 hover:bg-zinc-700"}`}>
-                  Scheduling
                 </button>
 
                 <button

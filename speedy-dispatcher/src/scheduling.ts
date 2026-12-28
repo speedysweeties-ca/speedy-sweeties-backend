@@ -7,6 +7,13 @@ export function moveDay(day: string, offset: number): string {
   value.setUTCDate(value.getUTCDate() + offset);
   return value.toISOString().slice(0, 10);
 }
+// Start at day 1 before changing months so January 31 cannot skip February.
+export function monthStart(day: string, offset = 0): string {
+  const value = new Date(`${day}T12:00:00Z`);
+  value.setUTCDate(1);
+  value.setUTCMonth(value.getUTCMonth() + offset);
+  return value.toISOString().slice(0, 10);
+}
 export function monday(day = scheduleDay()): string {
   const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
   return moveDay(day, -((weekday + 6) % 7));

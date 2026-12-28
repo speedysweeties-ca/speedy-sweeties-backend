@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { API_V1_BASE_URL } from "./apiConfig";
 import { useReleaseBlocker } from "./useReleaseBlocker";
-import { localInput, monday, moveDay, scheduleDay, scheduleZone, shiftOverlapsRequest, shiftTouchesDay } from "./scheduling";
+import { localInput, monday, monthStart, moveDay, scheduleDay, scheduleZone, shiftOverlapsRequest, shiftTouchesDay } from "./scheduling";
 
 type Driver = { id: string; firstName: string | null; lastName: string | null; isActive: boolean };
 type Shift = { id: string; driverId: string; startsAt: string; endsAt: string; note: string; version: number };
@@ -15,7 +15,8 @@ const stamp = (instant: string) => new Date(instant).toLocaleString("en-CA", { t
 const shortDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-CA", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 
 export function DriverScheduling({ token, visible, isAdmin }: { token: string; visible: boolean; isAdmin: boolean }) {
-  const [week, setWeek] = useState(() => monday());
+  const [viewDay, setViewDay] = useState(() => scheduleDay());
+  const week = monday(viewDay);
   const [data, setData] = useState<Schedule | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -72,22 +73,29 @@ export function DriverScheduling({ token, visible, isAdmin }: { token: string; v
   const current = data?.startDate === week ? data : null;
   const days = Array.from({ length: 7 }, (_, index) => moveDay(week, index));
   const driverName = (id: string) => { const driver = data?.drivers.find(item => item.id === id); return driver ? name(driver) : "Driver"; };
-  function changeWeek(next: string) { setWeek(next); setMessage(""); }
+  function changeWeek(next: string) { setViewDay(next); setMessage(""); }
+  function addShift(driverId = "", day = viewDay < scheduleDay() ? scheduleDay() : viewDay) {
+    setDraft({ driverId, startLocal: `${day}T09:30`, endLocal: `${day}T17:00`, note: "" });
+    setMessage("");
+  }
   function edit(shift: Shift) { setDraft({ id: shift.id, version: shift.version, driverId: shift.driverId, startLocal: localInput(shift.startsAt), endLocal: localInput(shift.endsAt), note: shift.note }); }
 
   return <section aria-label="Driver Scheduling" className="space-y-5 rounded-2xl border border-zinc-700 bg-zinc-900 p-4 sm:p-6">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">Scheduling</h2><p className="mt-1 text-zinc-300">Driver shifts · Guelph time (America/Toronto)</p></div>{!isAdmin && <span className="rounded-full bg-zinc-800 px-3 py-1 text-sm">View only</span>}</div>
+    <div className="flex flex-wrap items-center gap-3" aria-label="Month navigation">
+      <button className={button} disabled={saving || Boolean(draft)} onClick={() => changeWeek(monthStart(viewDay, -1))}>Previous month</button>
+      <label>Month<input type="month" className={input} value={viewDay.slice(0, 7)} disabled={saving || Boolean(draft)} onChange={event => { if (event.target.value) changeWeek(`${event.target.value}-01`); }} /></label>
+      <button className={button} disabled={saving || Boolean(draft)} onClick={() => changeWeek(monthStart(viewDay, 1))}>Next month</button>
+    </div>
     <div className="flex flex-wrap items-center gap-3">
       <button className={button} disabled={saving || Boolean(draft)} onClick={() => changeWeek(moveDay(week, -7))}>Previous week</button>
-      <button className={button} disabled={saving || Boolean(draft)} onClick={() => changeWeek(monday())}>This week</button>
+      <button className={button} disabled={saving || Boolean(draft)} onClick={() => changeWeek(scheduleDay())}>This week</button>
       <button className={button} disabled={saving || Boolean(draft)} onClick={() => changeWeek(moveDay(week, 7))}>Next week</button>
-      <label>Week of<input type="date" className={input} value={week} disabled={saving || Boolean(draft)} onChange={event => { if (event.target.value) changeWeek(monday(event.target.value)); }} /></label>
+      <label>Week of<input type="date" className={input} value={week} disabled={saving || Boolean(draft)} onChange={event => { if (event.target.value) changeWeek(event.target.value); }} /></label>
       <button className={button} disabled={loading || saving} onClick={() => setRefresh(value => value + 1)}>Refresh schedule</button>
-      {canManage && <button className="rounded-lg bg-red-600 px-4 py-2 font-semibold disabled:opacity-40" disabled={saving || Boolean(draft)} onClick={() => {
-        const day = week < scheduleDay() ? scheduleDay() : week;
-        setDraft({ driverId: "", startLocal: `${day}T09:30`, endLocal: `${day}T17:00`, note: "" });
-      }}>Add shift</button>}
+      {canManage && <button className="rounded-lg bg-red-600 px-4 py-2 font-semibold disabled:opacity-40" disabled={saving || Boolean(draft)} onClick={() => addShift()}>Add shift</button>}
     </div>
+    {canManage && <p className="text-sm text-zinc-300">Click a driver’s day box to add hours. Previous month and Next month open the week containing that month’s first day.</p>}
     {error && <p role="alert" className="rounded-lg bg-amber-950 p-3 text-amber-100">{error}</p>}
     {message && <p role="status" className="text-emerald-300">{message}</p>}
     {draft && isAdmin && <form className="rounded-xl border border-red-700 p-4" onSubmit={event => {
@@ -96,11 +104,11 @@ export function DriverScheduling({ token, visible, isAdmin }: { token: string; v
     }}>
       <h3 className="mb-3 text-lg font-semibold">{draft.id ? "Edit shift" : "Add shift"}</h3>
       <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
-        <label>Driver<select required className={input} value={draft.driverId} disabled={Boolean(draft.id)} onChange={event => setDraft({ ...draft, driverId: event.target.value })}>
+        <label>Driver<select required autoFocus={!draft.driverId} className={input} value={draft.driverId} disabled={Boolean(draft.id)} onChange={event => setDraft({ ...draft, driverId: event.target.value })}>
           <option value="">Choose a driver</option>{data?.drivers.filter(driver => driver.isActive || driver.id === draft.driverId).map(driver => <option key={driver.id} value={driver.id}>{name(driver)}{!driver.isActive ? " (inactive)" : ""}</option>)}
         </select></label>
         <label>Note for driver<input maxLength={500} className={input} value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} /></label>
-        <label>Start — Guelph time<input required type="datetime-local" className={input} value={draft.startLocal} onChange={event => setDraft({ ...draft, startLocal: event.target.value })} /></label>
+        <label>Start — Guelph time<input required autoFocus={Boolean(draft.driverId)} type="datetime-local" className={input} value={draft.startLocal} onChange={event => setDraft({ ...draft, startLocal: event.target.value })} /></label>
         <label>End — Guelph time<input required type="datetime-local" className={input} value={draft.endLocal} onChange={event => setDraft({ ...draft, endLocal: event.target.value })} /></label>
         <div className="flex gap-3"><button className="rounded-lg bg-red-600 px-4 py-2">{saving ? "Saving…" : "Save shift"}</button><button type="button" className={button} onClick={() => setDraft(null)}>Discard draft</button></div>
       </fieldset>
@@ -112,16 +120,25 @@ export function DriverScheduling({ token, visible, isAdmin }: { token: string; v
         <thead><tr><th scope="col" className="w-36 border-b border-zinc-600 p-2">Driver</th>{days.map(day => <th scope="col" key={day} className={`border-b border-zinc-600 p-2 ${day === scheduleDay() ? "text-red-300" : ""}`}>{shortDay(day)}</th>)}</tr></thead>
         <tbody>{current.drivers.filter(driver => driver.isActive || current.shifts.some(shift => shift.driverId === driver.id)).map(driver => <tr key={driver.id}>
           <th scope="row" className="border-b border-zinc-800 p-2 align-top">{name(driver)}{!driver.isActive && <span className="block text-xs text-zinc-400">Inactive</span>}</th>
-          {days.map(day => <td key={day} className="border-b border-l border-zinc-800 p-2 align-top">
-            {current.requests.some(request => request.driverId === driver.id && request.status === "APPROVED" && request.startDate <= day && request.endDate >= day) && <div className="mb-2 rounded bg-emerald-950 p-2 text-emerald-200">Approved time off</div>}
-            {current.shifts.filter(shift => shift.driverId === driver.id && shiftTouchesDay(shift, day)).map(shift => <div key={shift.id} className="mb-2 rounded-lg bg-zinc-800 p-2">
+          {days.map(day => {
+            const approvedTimeOff = current.requests.some(request => request.driverId === driver.id && request.status === "APPROVED" && request.startDate <= day && request.endDate >= day);
+            const canAddHours = canManage && driver.isActive && day >= scheduleDay() && !approvedTimeOff;
+            return <td key={day} className="relative border-b border-l border-zinc-800 align-top">
+            <div className={`min-h-28 p-2 ${canAddHours ? "pb-10" : ""}`}>
+            {canAddHours && <button type="button" aria-label={`Add hours for ${name(driver)} on ${day}`} disabled={loading || saving || Boolean(draft)} onClick={() => addShift(driver.id, day)}
+              className="absolute inset-0 flex w-full items-end justify-center rounded-lg p-2 text-red-300 transition hover:bg-red-950/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-400 disabled:cursor-not-allowed disabled:opacity-40">
+              <span className="text-xs font-semibold">+ Add hours</span>
+            </button>}
+            {approvedTimeOff && <div className="relative mb-2 rounded bg-emerald-950 p-2 text-emerald-200">Approved time off</div>}
+            {current.shifts.filter(shift => shift.driverId === driver.id && shiftTouchesDay(shift, day)).map(shift => <div key={shift.id} className="relative mb-2 rounded-lg bg-zinc-800 p-2">
               <p className="font-semibold">{stamp(shift.startsAt)}<br />to {stamp(shift.endsAt)}</p>{shift.note && <p className="mt-1 whitespace-pre-wrap break-words text-zinc-300">{shift.note}</p>}
               {current.requests.some(request => request.status === "PENDING" && shiftOverlapsRequest(shift, request)) && <p className="mt-1 text-amber-200">Time off requested</p>}
               {canManage && <div className="mt-2 flex flex-wrap gap-2"><button className="underline" disabled={saving || Boolean(draft)} onClick={() => edit(shift)}>Edit</button><button className="text-red-300 underline" disabled={saving || Boolean(draft)} onClick={() => {
                 if (window.confirm(`Cancel ${driverName(shift.driverId)}'s shift from ${stamp(shift.startsAt)} to ${stamp(shift.endsAt)}?`)) void mutate(`shifts/${shift.id}/cancel`, { version: shift.version });
               }}>Cancel shift</button></div>}
             </div>)}
-          </td>)}
+            </div>
+          </td>; })}
         </tr>)}</tbody>
       </table></div>
       {!current.shifts.length && <p className="text-zinc-300">No shifts scheduled for this week.</p>}
