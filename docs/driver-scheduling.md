@@ -1,0 +1,66 @@
+# Driver scheduling
+
+Owner scope, December 28, 2026: driver shifts only; administrators edit schedules
+and decide time off, dispatchers view schedules, and drivers use their own app to
+view their shifts and request time off.
+
+## Behavior and API
+
+- Show more → Scheduling, immediately beside Staff. Monday-to-Sunday calendar;
+  all dates/times use America/Toronto regardless of the browser's time zone.
+- Administrators add/edit/cancel shifts for active drivers. Shift notes are visible
+  to the assigned driver. Overlapping shifts, invalid local clocks at DST changes,
+  and shifts during approved time off are rejected. Shifts may cross midnight,
+  must be positive, and cannot exceed 24 hours.
+- Requests use inclusive, whole-day dates, today or later, at most 366 days.
+  Drivers submit an optional note and see their requests and review notes. They
+  can withdraw only their own pending request. A repeated submission with the
+  same request ID and same payload returns the saved request.
+- Administrators approve/decline pending requests with an optional response.
+  Existing conflicting shifts must be moved/cancelled before approval. Revoke
+  approval cancels approved time off and does not restore cancelled shifts.
+- Dispatchers see shifts and approved absences only; private request reasons and
+  review notes are omitted from their API response. Drivers cannot select another
+  driver ID. All scheduling responses are no-store.
+- A per-driver User row lock serializes shift/time-off changes, including approval
+  versus shift-creation races. Versions reject stale edits/decisions. Read views
+  use a repeatable-read snapshot. Cancellation retains the row and actor/time.
+- Scheduling does not alter presence, auto-dispatch, orders, receipts, tracking,
+  customer apps or notification delivery. It sends no SMS/email/push.
+
+Staff API: `GET /driver-scheduling?startDate=&endDate=`, `POST /shifts`,
+`PUT /shifts/:id`, `POST /shifts/:id/cancel`, `POST /requests/:id/decision`,
+`POST /requests/:id/revoke` beneath `/driver-scheduling`.
+
+Driver API: `GET /driver/schedule?startDate=&endDate=`,
+`POST /driver/time-off-requests`, `POST /driver/time-off-requests/:id/withdraw`.
+All identities come from the existing verified staff session; mutation bodies are
+strictly validated. Neither client may supply an approval or a different driver
+identity through the driver endpoints.
+
+## Release and preservation
+
+Development base: `371bbebea2d229c0a06d7dcbb01b9be0f180e07f` (main).
+Only scheduling tables/relations, routes, UI and help are added. The dispatcher
+retains its existing Staff page and other navigation. Help IDs: `navigation` and
+`driver-scheduling`. Example questions: “How do I schedule a driver?”, “Can a
+dispatcher approve time off?”, “Why can't I approve this request?”
+
+Apply additive migration `20261228150000_driver_scheduling` before starting the
+new API. Deploy both backend and dispatcher; the mobile clients depend on these
+endpoints. Old mobile versions remain supported. Deploying the backend does not
+add Schedule to an already installed native app.
+
+No new service, secret, environment variable, dependency or subscription.
+No production data or credentials are used by validation. Existing PostgreSQL CI
+checks the real migration, account isolation, request idempotence, optimistic
+versions, concurrent overlapping shifts and approval/shift races in a dedicated
+disposable database. No production migration/deployment has been performed.
+
+Local environment limitation: host Node is 24.24.0, while this repository requires
+24.22.1. Network package installation is unavailable, so local builds use the
+existing cached dependencies. Exact lockfile/runtime validation belongs to CI;
+the runtime pin and tests have not been weakened.
+
+Live prior deployment identity must be reconfirmed before release. Merge and
+deployment require the owner's explicit approval and passing current-head checks.
