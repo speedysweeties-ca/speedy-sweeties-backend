@@ -6,8 +6,16 @@ view their shifts and request time off.
 
 ## Behavior and API
 
-- Show more → Scheduling, immediately beside Staff. Monday-to-Sunday calendar;
-  all dates/times use America/Toronto regardless of the browser's time zone.
+- Scheduling is in the main navigation row. Monday-to-Sunday calendar; all
+  dates/times use America/Toronto regardless of the browser's time zone.
+- Admins click a driver's day box marked + Add hours to open a shift draft with
+  that driver/date selected, then enter hours and Save shift. Empty areas of the
+  box and the keyboard-focusable button are the same action. Existing shift
+  Edit/Cancel controls stay separate. Past days, inactive drivers and approved
+  absences do not offer new shifts from a box; dispatchers remain view-only.
+- Previous month, Next month and the Month picker open the week containing the
+  selected month's first day. Week controls remain available. A shift draft or
+  save disables date navigation and other day boxes until saved or discarded.
 - Administrators add/edit/cancel shifts for active drivers. Shift notes are visible
   to the assigned driver. Overlapping shifts, invalid local clocks at DST changes,
   and shifts during approved time off are rejected. Shifts may cross midnight,
@@ -64,3 +72,13 @@ the runtime pin and tests have not been weakened.
 
 Live prior deployment identity must be reconfirmed before release. Merge and
 deployment require the owner's explicit approval and passing current-head checks.
+
+## Calendar usability follow-up — December 28, 2026
+
+Base and verified deployed API/dispatcher source:
+`9392566b70c4cac810cfdc2905d161ff764be43c` (PR #193).
+Moves Scheduling to the main row, adds direct day-box drafts and month navigation.
+The existing server permissions, validations, request decisions, release blockers
+and native app contracts remain unchanged. Both backend help and dispatcher
+sources must be released together. Example help questions: “How do I add hours by
+clicking a day?”, “How do I jump to next month?”

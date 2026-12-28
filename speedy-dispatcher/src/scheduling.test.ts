@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monday, moveDay, localInput, shiftTouchesDay, shiftOverlapsRequest } from './scheduling.ts';
+import { monday, monthStart, moveDay, localInput, shiftTouchesDay, shiftOverlapsRequest } from './scheduling.ts';
 
 test('calendar weeks and wall times stay in Toronto across DST and year boundaries', () => {
   assert.equal(monday('2027-01-03'), '2026-12-28');
@@ -11,4 +11,15 @@ test('calendar weeks and wall times stay in Toronto across DST and year boundari
   assert.equal(shiftTouchesDay(shift, '2027-01-11'), false, 'midnight end belongs to the previous day');
   assert.equal(shiftOverlapsRequest(shift, { driverId: 'one', startDate: '2027-01-11', endDate: '2027-01-11' }), false);
   assert.equal(shiftOverlapsRequest(shift, { driverId: 'two', startDate: '2027-01-10', endDate: '2027-01-10' }), false);
+});
+
+test('month navigation cannot skip short months and keeps the selected month across week boundaries', () => {
+  assert.equal(monthStart('2027-01-31', 1), '2027-02-01');
+  assert.equal(monthStart('2028-02-29', 1), '2028-03-01');
+  assert.equal(monthStart('2027-12-31', 1), '2028-01-01');
+  assert.equal(monthStart('2027-01-03', -1), '2026-12-01');
+  const february = monthStart('2026-01-31', 1);
+  assert.equal(monday(february), '2026-01-26', 'the first of February is in a week starting in January');
+  assert.equal(monthStart(february, 1), '2026-03-01', 'Next month uses February, not the preceding Monday');
+  assert.equal(monthStart(monthStart(february, 1), -1), february);
 });
