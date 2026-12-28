@@ -1,3 +1,4 @@
+import { DriverScheduling } from "./DriverScheduling";
 import { dispatcherRelease } from "./dispatcherRelease";
 import { RELEASE_LOGIN_KEY } from "./releaseController";
 import { useReleaseBlocker } from "./useReleaseBlocker";
@@ -240,6 +241,7 @@ type ActiveTab =
   | "GROWTH_COMMAND_CENTRE"
   | "CREATE_MANUAL_ORDER"
   | "DRIVER_LOCATION"
+  | "SCHEDULING"
   | "DRIVERS"
   | "DELIVERED_HISTORY"
   | "CUSTOMER_RETENTION"
@@ -838,6 +840,7 @@ const [activeCustomerSearchField, setActiveCustomerSearchField] =
     orders.some(order => (driverSelections[order.id] ?? order.assignedDriver?.id ?? "") !== (order.assignedDriver?.id ?? "")));
 
   const autoRefreshPaused =
+    activeTab === "SCHEDULING" ||
     activeTab === "HELP" ||
     activeTab === "CHRISTMAS_CARDS" ||
     activeTab === "CUSTOMER_FOLLOW_UPS" ||
@@ -7592,6 +7595,10 @@ const handleSaveEditedOrder = async (orderId: string) => {
                 >
                   Staff
                 </button>
+                <button onClick={() => setActiveTab("SCHEDULING")} aria-pressed={activeTab === "SCHEDULING"}
+                  className={`px-4 py-2 rounded-lg font-semibold transition ${activeTab === "SCHEDULING" ? "bg-red-600 hover:bg-red-700" : "bg-zinc-800 hover:bg-zinc-700"}`}>
+                  Scheduling
+                </button>
 
                 <button
                   onClick={() => setActiveTab("DISPATCHER_CHECKLIST")}
@@ -7737,6 +7744,9 @@ const handleSaveEditedOrder = async (orderId: string) => {
       </div>}
       {(currentUser?.role === "ADMIN" || currentUser?.role === "DISPATCHER") && <div hidden={activeTab !== "DISPATCHER_STANDARDS"} className="max-w-7xl mx-auto px-6 py-6">
         <DispatcherStandards key={token} token={token} visible={activeTab === "DISPATCHER_STANDARDS"} refreshKey={standardsRefreshKey} />
+      </div>}
+      {token && (currentUser?.role === "ADMIN" || currentUser?.role === "DISPATCHER") && <div hidden={activeTab !== "SCHEDULING"} className="max-w-7xl mx-auto px-6 py-6">
+        <DriverScheduling key={token} token={token} visible={activeTab === "SCHEDULING"} isAdmin={currentUser.role === "ADMIN"} />
       </div>}
       <div hidden={activeTab !== "DRIVERS"} className="max-w-7xl mx-auto px-6 py-6">
         {renderDriversPage()}
@@ -8072,7 +8082,7 @@ const handleSaveEditedOrder = async (orderId: string) => {
             onPresetDays={applyDispatcherPerformanceDatePreset}
             onRefresh={() => token && void fetchDispatcherPerformance(token, true)}
           />
-        ) : activeTab === "PRIVACY_REQUESTS" || activeTab === "LOGOUT_LOG" || activeTab === "HELP" || activeTab === "CHRISTMAS_CARDS" || activeTab === "CUSTOMER_FOLLOW_UPS" || activeTab === "DRIVERS" || activeTab === "DISPATCHER_PINBOARD" || activeTab === "DISPATCHER_STANDARDS" ? null : activeTab === "CATALOG" ? (
+        ) : activeTab === "SCHEDULING" || activeTab === "PRIVACY_REQUESTS" || activeTab === "LOGOUT_LOG" || activeTab === "HELP" || activeTab === "CHRISTMAS_CARDS" || activeTab === "CUSTOMER_FOLLOW_UPS" || activeTab === "DRIVERS" || activeTab === "DISPATCHER_PINBOARD" || activeTab === "DISPATCHER_STANDARDS" ? null : activeTab === "CATALOG" ? (
           renderCatalogAdmin()
         ) : activeTab === "PICKUP_LOCATIONS" ? (
           renderPickupLocations()

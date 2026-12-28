@@ -137,6 +137,9 @@ model User {
   resolvedDispatcherNotes DispatcherNote[]                @relation("DispatcherNoteResolver")
   dispatcherNoteReads     DispatcherNoteRead[]
 
+  driverShifts    DriverShift[]
+  timeOffRequests DriverTimeOffRequest[]
+
   @@index([role])
   @@index([isOnline])
   @@index([locationUpdatedAt])
@@ -836,4 +839,50 @@ model ChristmasCardDecision {
   customer             Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
   @@index([customerId, year, given])
+}
+
+enum TimeOffStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+}
+
+model DriverShift {
+  id          String    @id @default(uuid())
+  driverId    String
+  driver      User      @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  startsAt    DateTime
+  endsAt      DateTime
+  note        String    @default("")
+  cancelledAt DateTime?
+  version     Int       @default(0)
+  createdById String
+  updatedById String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([driverId, startsAt])
+  @@index([startsAt, endsAt])
+}
+
+model DriverTimeOffRequest {
+  id           String        @id @default(uuid())
+  driverId     String
+  driver       User          @relation(fields: [driverId], references: [id], onDelete: Restrict)
+  requestId    String
+  startDate    DateTime      @db.Date
+  endDate      DateTime      @db.Date
+  note         String        @default("")
+  status       TimeOffStatus @default(PENDING)
+  reviewNote   String        @default("")
+  reviewedById String?
+  reviewedAt   DateTime?
+  version      Int           @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([driverId, requestId])
+  @@index([driverId, startDate, endDate])
+  @@index([status, startDate])
 }

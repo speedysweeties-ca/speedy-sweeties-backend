@@ -4,6 +4,7 @@ export const helpDestinations = {
   DELIVERED_HISTORY: "Delivered History", DISPATCHER_CHECKLIST: "Daily Responsibilities",
   DRIVER_LOCATION: "Driver Location", DISPATCHER_PERFORMANCE: "Dispatcher Performance",
   PRIVACY_REQUESTS: "Privacy requests",
+  SCHEDULING: "Scheduling",
   DRIVERS: "Staff", DISPATCHER_PINBOARD: "Dispatcher Pinboard",
   DISPATCHER_STANDARDS: "Dispatcher Standards",
   CHRISTMAS_CARDS: "Christmas Cards",

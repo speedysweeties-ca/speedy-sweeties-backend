@@ -1,3 +1,4 @@
+import driverSchedulingRoutes, { driverScheduleRoutes } from "./driverScheduling.routes";
 import pageViewsRoutes from "./pageViews.routes";
 import { Router } from "express";
 import privacyRoutes from "./privacy.routes";
@@ -50,6 +51,8 @@ router.use("/chatgpt", chatgptOrderingRoutes);
 router.use("/auth", authRoutes);
 router.use("/customers", customerRoutes);
 router.use("/items", itemRoutes);
+router.use("/driver-scheduling", driverSchedulingRoutes);
+router.use("/driver", driverScheduleRoutes);
 router.use("/driver", driverRoutes);
 router.use("/notifications", notificationRoutes);
 router.use("/customer-notifications", customerNotificationRoutes);
