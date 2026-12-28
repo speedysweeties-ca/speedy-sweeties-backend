@@ -25,7 +25,7 @@ It cannot read customer/order records or perform changes.
 article has a stable ID, title, reviewed date, permitted roles, destination,
 plain-language content and code/document evidence for maintainers. The full
 workflow audit was refreshed on 2026-10-26 against main commit `7bcaaf7` and the
-integrated PR 93 review head. The guide now contains 38 articles covering all 20
+integrated PR 93 review head. The guide now contains 39 articles covering all 21
 dispatcher destinations, shared settings and alerts, and separate administrator
 procedures.
 
@@ -66,6 +66,84 @@ administrator-only source filtering. A new dispatcher destination without a
 guide fails tests. Deployment must include the backend knowledge; if help links
 or suggested questions changed, deploy the dispatcher too. Neither branch tests
 nor a PR mean the guide is already live.
+
+## Released-source review — 2026-12-28
+
+Reviewed main and live API `371bbebea2d229c0a06d7dcbb01b9be0f180e07f` and live
+dispatcher `53cbe28ffe54563c87a79b49e526a257383358d9`. The dispatcher subtree
+matches main. Both services track main with Auto-Deploy off. PR 93 is merged.
+Reviewed the released changes in PRs 186–192 and checked all 21 help destinations.
+
+The backend stopped accepting new Christmas card confirmations at midnight
+Toronto time at the start of December 26. The staff report still covers all of
+December and preserves saved confirmations. The December 24 manual-order reminder
+remains a single item on fresh drafts and both previous-order paths. The
+one-time online ordering closure ended December 26 at 10 a.m. Toronto time.
+
+The revised guides retain the repeat-order hold and loyalty restoration
+instructions. They explain the 60-second blocker, where to read the warning,
+the staff assignment or cancellation steps, and the recorded-redemption
+requirement. They also preserve the December 21 review of Google usage,
+assignment alerts, auto dispatch and the administrator B&D email controls.
+
+Smoke questions include “Can a driver still record a Christmas card?”,
+“Why is this order held after 60 seconds?”, “Where do I find the reference to
+the earlier order?”, and “Will cancelling return a redeemed free delivery?”
+The PR is an API-only help update. Signed-in help answers and navigation require
+an authorized staff session.
+
+## Released-source review — 2026-12-21
+
+Reviewed main and live API `edf22f9db47ce089b256285815502099db1c68af`
+and live dispatcher `fe062a59123576d90d37df48e34d8712921ed598`. Both services
+track main with Auto-Deploy off. The dispatcher subtree is identical at those
+commits. PR 93 is merged. Rechecked PRs 184 and 185, including the Christmas Cards
+report and the assigned driver's first name on the public tracking page and in
+server-sent customer updates.
+
+The guide covers all 21 dispatcher destinations. The Christmas Cards destination
+is already in both the live dispatcher and API. Clarified its filters, match
+counts, historical driver labels and read-only behavior. Reconciled the seasonal
+cutoff and card attribution in `order-lifecycle` while retaining the new
+customer notification wording and the existing receipt rules. Re-reviewed
+`driver-assignment`, `auto-dispatch`, `pickup-locations` and the administrator-only
+`bnd-emails` guide from the prior review.
+
+Smoke questions include “What does No card recorded mean?”, “Why does Given by
+say Historical delivery record?”, “When do card confirmations close?” and “Why
+do the totals differ from the number of matches?” Confirm source navigation to
+Christmas Cards for administrators and dispatchers. This PR needs an API release
+only. It changes no destinations, dependencies, configuration, database schema
+or application behavior. Signed-in answer and navigation checks require an
+authorized staff session.
+
+## Released-source review — 2026-12-14
+
+Reviewed main and live API `95487ccc8d926ca2910e4cffc4d17c4cabcc08c3` and live
+Dispatcher `a6f9551bb01a7a69d48f676830fd627e446f1a50`. The deployed Dispatcher
+subtree is identical to current main. Both services track main with Auto-Deploy
+off. PR 93 is merged. This update continues PR 178 on current main and excludes
+open draft PRs 107 and 138. Dependency maintenance merged separately in PR 179.
+
+Compared the guide and its 20 destinations with the released dispatcher source
+and the backend changes in PRs 179–182. The source links, staff roles, receipt
+editing and completion rules remain accurate. The B&D recipient can be confirmed
+once settings load. The existing dispatcher still shows the old fallback address
+during loading or errors, while the backend sends only to the configured mailbox.
+The Android notification guide describes compatible driver builds without
+assuming a particular build is installed. The seasonal card campaign is separate
+from receipts and delivery completion.
+
+Updated `pickup-locations`, `auto-dispatch`, `driver-assignment`,
+`order-lifecycle` and administrator-only `bnd-emails`. This is an API-only
+knowledge release. No dispatcher destinations, UI theme, operational logic,
+dependency, configuration or database changes are needed.
+
+Smoke questions include “Does the 750 warning stop Google requests?”, “Why does
+the old B&D recipient sometimes show?”, “What does Test Notification prove?” and
+“Can a Christmas card confirmation change a receipt?” Verify the administrator
+source and its exclusion for dispatchers. Verify live model answers and links
+only with an authorized staff session.
 
 ## Released-source review — 2026-11-30
 
