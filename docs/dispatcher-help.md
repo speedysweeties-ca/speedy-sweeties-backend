@@ -25,7 +25,7 @@ It cannot read customer/order records or perform changes.
 article has a stable ID, title, reviewed date, permitted roles, destination,
 plain-language content and code/document evidence for maintainers. The full
 workflow audit was refreshed on 2026-10-26 against main commit `7bcaaf7` and the
-integrated PR 93 review head. The guide now contains 38 articles covering all 20
+integrated PR 93 review head. The guide now contains 39 articles covering all 21
 dispatcher destinations, shared settings and alerts, and separate administrator
 procedures.
 
@@ -66,6 +66,31 @@ administrator-only source filtering. A new dispatcher destination without a
 guide fails tests. Deployment must include the backend knowledge; if help links
 or suggested questions changed, deploy the dispatcher too. Neither branch tests
 nor a PR mean the guide is already live.
+
+## Released-source review — 2026-12-28
+
+Reviewed main and live API `371bbebea2d229c0a06d7dcbb01b9be0f180e07f` and live
+dispatcher `53cbe28ffe54563c87a79b49e526a257383358d9`. The dispatcher subtree
+matches main. Both services track main with Auto-Deploy off. PR 93 is merged.
+Reviewed the released changes in PRs 186–192 and checked all 21 help destinations.
+
+The backend stopped accepting new Christmas card confirmations at midnight
+Toronto time at the start of December 26. The staff report still covers all of
+December and preserves saved confirmations. The December 24 manual-order reminder
+remains a single item on fresh drafts and both previous-order paths. The
+one-time online ordering closure ended December 26 at 10 a.m. Toronto time.
+
+The revised guides retain the repeat-order hold and loyalty restoration
+instructions. They explain the 60-second blocker, where to read the warning,
+the staff assignment or cancellation steps, and the recorded-redemption
+requirement. They also preserve the December 21 review of Google usage,
+assignment alerts, auto dispatch and the administrator B&D email controls.
+
+Smoke questions include “Can a driver still record a Christmas card?”,
+“Why is this order held after 60 seconds?”, “Where do I find the reference to
+the earlier order?”, and “Will cancelling return a redeemed free delivery?”
+The PR is an API-only help update. Signed-in help answers and navigation require
+an authorized staff session.
 
 ## Released-source review — 2026-12-21
 

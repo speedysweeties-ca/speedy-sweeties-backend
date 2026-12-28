@@ -66,3 +66,12 @@ test('legacy decisions during rollout show historical assignment without claimin
   assert.equal(report.customers[0].card.driverName, 'Rob Driver');
   assert.equal(report.customers[0].card.attributionSource, 'ORDER_ASSIGNMENT');
 });
+
+
+test('driver reminder shutdown preserves the full December report window and recorded cards', async () => {
+  const afterShutdown = new Date('2026-12-27T17:00:00Z');
+  const report = await christmasCardReport(fixture([row('1', '5195550101')], [card('c1', '5195550101')]), options, afterShutdown);
+  assert.equal(report.through.toISOString(), afterShutdown.toISOString());
+  assert.equal(report.summary.received, 1);
+  assert.equal(report.customers[0].card.driverName, 'Rob Driver');
+});
