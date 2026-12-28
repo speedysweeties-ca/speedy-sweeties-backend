@@ -21,6 +21,7 @@ import { normalizePickupTypeOrUnknown } from "../constants/pickupTypes";
 import { prisma } from "../lib/prisma";
 import { signCustomerLoyaltyToken } from "../utils/jwt";
 import { isBusinessConfirmedClosed } from "./business.controller";
+import { findDuplicateOrderReview, withDuplicateReviewWarning } from "../services/duplicateOrderReview.service";
 import {
   isDriverLocationFresh
 } from "../utils/driverFreshness";
@@ -39,6 +40,7 @@ import {
 import {
   getCurrentLoyaltyMonth,
   redeemFreeDeliveryRewardForOrder,
+  restoreCancelledOrderLoyalty,
   sendCustomerLoyaltyNotification
 } from "../services/loyalty.service";
 import { getFirstDispatchAttribution } from "../utils/dispatchAttribution";
@@ -620,6 +622,11 @@ const createOrder = async (
     if (syntheticPolicy && options.onOrderCreated) {
       throw new Error("Synthetic safety does not permit external integration callbacks.");
     }
+    // Staff-entered and protected synthetic orders keep their existing workflow.
+    // The shared lock serializes matching/creation across concurrent submissions.
+    const duplicateReview = !syntheticPolicy && !options.bypassBusinessHours
+      ? await findDuplicateOrderReview(tx, req.body)
+      : null;
     // Resolve only after the shared order/privacy lock, so concurrent first orders
     // cannot both create a customer or both receive the welcome flyer.
     const matchedCustomer = syntheticPolicy ? null : await tx.customer.findFirst({
@@ -696,7 +703,10 @@ const createOrder = async (
         email: customerEmail.trim().toLowerCase(),
         ...orderAddressSnapshot,
         itemsText: rawItems.map((i) => `${i.quantity}x ${i.name}`).join(", "),
-        additionalNotes: finalNotes,
+        additionalNotes: withDuplicateReviewWarning(finalNotes, duplicateReview?.possibleDuplicateOrderNumber),
+        submissionFingerprint: duplicateReview?.submissionFingerprint ?? null,
+        duplicateReviewRequired: duplicateReview?.possibleDuplicateOrderNumber != null,
+        possibleDuplicateOrderNumber: duplicateReview?.possibleDuplicateOrderNumber ?? null,
         paymentMethod: normalizePaymentMethod(paymentMethod),
         orderSource: resolvedOrderSource,
         utmSource: normalizeAttributionValue(utmSource, true),
@@ -717,6 +727,12 @@ const createOrder = async (
         ...deliveryLocation
       }
     });
+
+    if (loyaltyRedemption.result.rewardRedeemed) {
+      await tx.orderLoyaltyRedemption.create({
+        data: { orderId: createdOrder.id, customerId: customer.id }
+      });
+    }
 
     await tx.customer.update({
       where: { id: customer.id },
@@ -826,6 +842,9 @@ const createOrder = async (
     geocodedAddress: _geocodedAddress,
     geocodePlaceId: _geocodePlaceId,
     geocodeAddressFingerprint: _geocodeAddressFingerprint,
+    submissionFingerprint: _submissionFingerprint,
+    duplicateReviewRequired: _duplicateReviewRequired,
+    possibleDuplicateOrderNumber: _possibleDuplicateOrderNumber,
     ...orderResponse
   } = order;
 
@@ -1027,8 +1046,9 @@ export const updateOrderDetailsController = async (
   const updatedOrder = await prisma.$transaction(async (tx) => {
     await assertPrivacyOrderAllowed(tx, normalizedPhone);
     await assertOrdinaryOrderContact(tx, req.body);
-    const lockedOrders = await tx.$queryRaw<Array<{ id: string; orderStatus: OrderStatus }>>`
-      SELECT "id", "orderStatus" FROM "Order" WHERE "id" = ${id} FOR UPDATE
+    const lockedOrders = await tx.$queryRaw<Array<{ id: string; orderStatus: OrderStatus; duplicateReviewRequired: boolean; possibleDuplicateOrderNumber: number | null }>>`
+      SELECT "id", "orderStatus", "duplicateReviewRequired", "possibleDuplicateOrderNumber"
+      FROM "Order" WHERE "id" = ${id} FOR UPDATE
     `;
     if (!lockedOrders.length) return { editRejected: "Order not found" } as const;
     if (lockedOrders[0].orderStatus === OrderStatus.DELIVERED ||
@@ -1181,10 +1201,13 @@ export const updateOrderDetailsController = async (
         city: city.trim(),
         province: province.trim(),
         itemsText: updatedItems.map((i) => `${i.quantity}x ${i.name}`).join(", "),
-        additionalNotes:
-          typeof additionalNotes === "string" && additionalNotes.trim()
-            ? additionalNotes.trim()
-            : null,
+        additionalNotes: withDuplicateReviewWarning(
+          typeof additionalNotes === "string" ? additionalNotes : null,
+          lockedOrders[0].duplicateReviewRequired ? lockedOrders[0].possibleDuplicateOrderNumber : null
+        ),
+        // After a staff edit, the original submission no longer reliably describes
+        // the order. Stop future matching against it, without clearing an existing hold.
+        submissionFingerprint: null,
         paymentMethod: normalizePaymentMethod(paymentMethod),
         ...(replacementDeliveryLocation ?? {})
       }
@@ -1280,20 +1303,27 @@ export const updateOrderStatusController = async (
     return;
   }
 
-  const transitionUpdate = await prisma.order.updateMany({
-    where: {
-      id,
-      orderStatus: existingOrder.orderStatus
-    },
-    data: {
-      orderStatus: OrderStatus.CANCELLED,
-      cancelledAt: new Date(),
-      cancelledFromStatus: existingOrder.orderStatus,
-      cancellationReason: cleanedCancellationReason
-    }
+  const updatedOrder = await prisma.$transaction(async (tx) => {
+    const transitionUpdate = await tx.order.updateMany({
+      where: {
+        id,
+        orderStatus: existingOrder.orderStatus
+      },
+      data: {
+        orderStatus: OrderStatus.CANCELLED,
+        duplicateReviewRequired: false,
+        cancelledAt: new Date(),
+        cancelledFromStatus: existingOrder.orderStatus,
+        cancellationReason: cleanedCancellationReason
+      }
+    });
+
+    if (transitionUpdate.count === 0) return null;
+    await restoreCancelledOrderLoyalty(tx, id);
+    return tx.order.findUniqueOrThrow({ where: { id }, include: orderInclude });
   });
 
-  if (transitionUpdate.count === 0) {
+  if (!updatedOrder) {
     res.status(409).json({
       success: false,
       code: "INVALID_ORDER_TRANSITION",
@@ -1301,11 +1331,6 @@ export const updateOrderStatusController = async (
     });
     return;
   }
-
-  const updatedOrder = await prisma.order.findUniqueOrThrow({
-    where: { id },
-    include: orderInclude
-  });
 
   res.status(200).json({
     success: true,

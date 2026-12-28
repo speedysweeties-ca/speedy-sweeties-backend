@@ -57,6 +57,7 @@ export type AutoDispatchPickupPlanResult = {
     | "DISPATCHED"
     | "AUTO_DISPATCH_DISABLED"
     | "ORDER_NOT_ELIGIBLE"
+    | "DUPLICATE_REVIEW_REQUIRED"
     | "NO_ROUTEABLE_DRIVERS"
     | "ROUTING_UNAVAILABLE"
     | "ORDER_CHANGED"
@@ -197,6 +198,7 @@ const attemptAutoDispatchCreatedOrder = async (
       orderNumber: true,
       orderStatus: true,
       assignedDriverId: true,
+      duplicateReviewRequired: true,
       customerName: true,
       addressLine1: true,
       city: true,
@@ -208,6 +210,9 @@ const attemptAutoDispatchCreatedOrder = async (
 
   diagnostic.orderNumber = order?.orderNumber;
   setDiagnosticOrder(order?.orderNumber);
+  if (order?.duplicateReviewRequired) {
+    return { dispatched: false, reason: "DUPLICATE_REVIEW_REQUIRED" };
+  }
   if (
     !order ||
     order.orderStatus !== OrderStatus.PLACED ||
@@ -357,6 +362,7 @@ const attemptAutoDispatchCreatedOrder = async (
             id: string;
             orderStatus: OrderStatus;
             assignedDriverId: string | null;
+            duplicateReviewRequired: boolean;
             assignedAt: Date | null;
             dispatchedAt: Date | null;
             acceptedAt: Date | null;
@@ -368,6 +374,7 @@ const attemptAutoDispatchCreatedOrder = async (
             "id",
             "orderStatus",
             "assignedDriverId",
+            "duplicateReviewRequired",
             "assignedAt",
             "dispatchedAt",
             "acceptedAt",
@@ -378,6 +385,9 @@ const attemptAutoDispatchCreatedOrder = async (
           FOR UPDATE
         `;
         const lockedOrder = lockedOrders[0];
+        if (lockedOrder?.duplicateReviewRequired) {
+          return { selected: null, reason: "DUPLICATE_REVIEW_REQUIRED" };
+        }
         if (
           !lockedOrder ||
           lockedOrder.orderStatus !== OrderStatus.PLACED ||
@@ -496,7 +506,8 @@ const attemptAutoDispatchCreatedOrder = async (
           where: {
             id: order.id,
             orderStatus: OrderStatus.PLACED,
-            assignedDriverId: null
+            assignedDriverId: null,
+            duplicateReviewRequired: false
           },
           data: {
             assignedDriverId: selected.driver.id,

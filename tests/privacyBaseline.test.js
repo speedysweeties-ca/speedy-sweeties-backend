@@ -44,5 +44,6 @@ test('privacy migrations are applied in their reviewed order', () => {
     '20261127035000_receipt_items_fingerprint',
     '20261201190000_christmas_card_campaign',
     '20261202190000_receipt_item_prices',
+    '20261227190000_duplicate_order_review',
   ]);
 });

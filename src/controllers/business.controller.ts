@@ -9,6 +9,7 @@ export type BusinessStatus = {
   googleStatus?: number; placeId?: string; businessName?: string;
   regularHours?: string[]; currentHours?: string[];
   hoursUpdatedAt?: string; hoursStale?: boolean;
+  overrideSource?: "owner"; reopensAt?: string;
 };
 
 function getFallbackStatus(): BusinessStatus {
@@ -18,6 +19,22 @@ function getFallbackStatus(): BusinessStatus {
 }
 
 export async function getCurrentBusinessStatus(now = new Date()): Promise<BusinessStatus> {
+  // Owner-requested, one-time Christmas closure in America/Toronto (EST).
+  // Check before storage/fallback so a refresh or database error cannot reopen orders.
+  const closureStart = Date.parse("2026-12-25T00:00:00-05:00");
+  const reopensAt = "2026-12-26T10:00:00-05:00";
+  if (now.getTime() >= closureStart && now.getTime() < Date.parse(reopensAt)) {
+    return {
+      success: true,
+      // Existing website and released mobile apps recognize this legacy source
+      // as authoritative. overrideSource records that this closure is owner-set,
+      // not a claim that Google supplied the holiday hours.
+      source: "google_places", overrideSource: "owner", reopensAt,
+      isOpen: false, label: "Closed Now", estimatedDelivery: null,
+      message: "Speedy Sweeties is closed for Christmas.",
+      nextOpenText: "Speedy Sweeties will reopen on December 26 at 10:00 AM."
+    };
+  }
   try {
     const saved = await readSavedBusinessHours();
     const status = saved && evaluateBusinessHours(saved, now);
@@ -37,8 +54,8 @@ export async function getCurrentBusinessStatus(now = new Date()): Promise<Busine
   } catch { return getFallbackStatus(); }
 }
 
-export async function isBusinessConfirmedClosed(): Promise<boolean> {
-  const status = await getCurrentBusinessStatus();
+export async function isBusinessConfirmedClosed(now = new Date()): Promise<boolean> {
+  const status = await getCurrentBusinessStatus(now);
   return status.source === "google_places" && status.isOpen === false;
 }
 

@@ -4,11 +4,13 @@ export const CHRISTMAS_CARD_YEAR = 2026;
 // Midnight America/Toronto (EST) at both boundaries.
 export const CHRISTMAS_CARD_START = Date.parse("2026-12-01T05:00:00Z");
 export const CHRISTMAS_CARD_END = Date.parse("2027-01-01T05:00:00Z");
+// Owner ended driver reminders after Christmas Day; keep the full reporting window above.
+export const CHRISTMAS_CARD_REMINDERS_END = Date.parse("2026-12-26T05:00:00Z");
 export function christmasCampaignActive(driverId: string, now: Date): boolean {
   // The driver-authenticated controller checks role; each lookup checks assignment.
   // Card decisions are shared across all drivers for the customer/campaign.
   return driverId.trim().length > 0 &&
-    now.getTime() >= CHRISTMAS_CARD_START && now.getTime() < CHRISTMAS_CARD_END;
+    now.getTime() >= CHRISTMAS_CARD_START && now.getTime() < CHRISTMAS_CARD_REMINDERS_END;
 }
 
 export type CardStatus = "INACTIVE" | "UNAVAILABLE" | "REMIND" | "CONFIRM" | "GIVEN" | "DECLINED";

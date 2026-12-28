@@ -1,4 +1,4 @@
-import { OrderSource, Prisma } from "@prisma/client";
+import { OrderSource, OrderStatus, Prisma } from "@prisma/client";
 import { sendCustomerOrderNotification } from "./customerOrderNotification.service";
 import { prisma } from "../lib/prisma";
 
@@ -213,6 +213,46 @@ export const redeemFreeDeliveryRewardForOrder = async (
       notificationShouldBeAttempted: true
     }
   };
+};
+
+/**
+ * Called in the transaction that changes the order to CANCELLED. That update
+ * holds the order row lock (the same lock used by delivery completion). Restore
+ * the original customer's reward, even if staff subsequently edited the contact.
+ * The customer lock also serializes this credit with new reward redemptions.
+ */
+export const restoreCancelledOrderLoyalty = async (
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  now: Date = new Date()
+): Promise<boolean> => {
+  const redemption = await tx.orderLoyaltyRedemption.findUnique({
+    where: { orderId },
+    include: { order: { select: { orderStatus: true } } }
+  });
+  if (!redemption || redemption.refundedAt || !redemption.customerId ||
+      redemption.order.orderStatus !== OrderStatus.CANCELLED) return false;
+
+  const customer = await lockCustomerLoyalty(tx, redemption.customerId);
+  if (!customer) return false; // Privacy deletion must never recreate a customer.
+
+  const claimed = await tx.orderLoyaltyRedemption.updateMany({
+    where: { orderId, customerId: customer.id, refundedAt: null },
+    data: { refundedAt: now }
+  });
+  if (claimed.count !== 1) return false;
+
+  await tx.customer.update({
+    where: { id: customer.id },
+    data: {
+      loyaltyRewardBalance: { increment: 1 },
+      // Preserve nonnegative counters even if an older manual correction reset it.
+      loyaltyRewardsUsed: Math.max(0, customer.loyaltyRewardsUsed - 1),
+      loyaltyFreeDelivery: true
+    }
+  });
+  // Restoring an earned reward neither earns delivery progress nor resets a month.
+  return true;
 };
 
 export const recordDeliveredOrderLoyalty = async (

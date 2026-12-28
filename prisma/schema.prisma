@@ -215,11 +215,12 @@ model Customer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  cardDecisions     ChristmasCardDecision[]
-  savedAddresses    CustomerAddress[]
-  orders            Order[]
-  retentionMessages RetentionMessage[]
-  privacyAccess     PrivacyAccessCredential[]
+  cardDecisions      ChristmasCardDecision[]
+  savedAddresses     CustomerAddress[]
+  orders             Order[]
+  retentionMessages  RetentionMessage[]
+  privacyAccess      PrivacyAccessCredential[]
+  loyaltyRedemptions OrderLoyaltyRedemption[]
 
   @@index([normalizedPhone])
   @@index([normalizedFullName])
@@ -292,38 +293,41 @@ model ItemCatalog {
 }
 
 model Order {
-  privacyErasedAt        DateTime?
-  privacyRetainUntil     DateTime?
-  id                     String        @id @default(uuid())
-  orderNumber            Int           @unique @default(autoincrement())
-  fcmToken               String?
-  fcmTokenRevision       Int           @default(0)
-  fcmTokenMutationId     String?
-  customerName           String
-  addressLine1           String
-  unitNumber             String?
-  buzzCode               String?
-  city                   String
-  province               String
-  postalCode             String?
-  phone                  String
-  email                  String
-  itemsText              String
-  additionalNotes        String?
-  paymentMethod          PaymentMethod
-  orderSource            OrderSource   @default(UNKNOWN)
-  utmSource              String?
-  utmMedium              String?
-  utmCampaign            String?
-  utmContent             String?
-  utmTerm                String?
-  referralCode           String?
-  orderStatus            OrderStatus   @default(PLACED)
-  priority               OrderPriority @default(NORMAL)
-  trackingTokenHash      String?       @unique
-  trackingTokenExpiresAt DateTime?
-  createdAt              DateTime      @default(now())
-  updatedAt              DateTime      @updatedAt
+  privacyErasedAt              DateTime?
+  privacyRetainUntil           DateTime?
+  id                           String        @id @default(uuid())
+  orderNumber                  Int           @unique @default(autoincrement())
+  fcmToken                     String?
+  fcmTokenRevision             Int           @default(0)
+  fcmTokenMutationId           String?
+  customerName                 String
+  addressLine1                 String
+  unitNumber                   String?
+  buzzCode                     String?
+  city                         String
+  province                     String
+  postalCode                   String?
+  phone                        String
+  email                        String
+  itemsText                    String
+  additionalNotes              String?
+  paymentMethod                PaymentMethod
+  orderSource                  OrderSource   @default(UNKNOWN)
+  utmSource                    String?
+  utmMedium                    String?
+  utmCampaign                  String?
+  utmContent                   String?
+  utmTerm                      String?
+  referralCode                 String?
+  orderStatus                  OrderStatus   @default(PLACED)
+  priority                     OrderPriority @default(NORMAL)
+  submissionFingerprint        String?
+  duplicateReviewRequired      Boolean       @default(false)
+  possibleDuplicateOrderNumber Int?
+  trackingTokenHash            String?       @unique
+  trackingTokenExpiresAt       DateTime?
+  createdAt                    DateTime      @default(now())
+  updatedAt                    DateTime      @updatedAt
 
   createdByUserId      String?
   manualEntryStartedAt DateTime?
@@ -366,9 +370,11 @@ model Order {
   dispatchEditPauses OrderEditPause[]
   helpRequest        DeliveryHelpRequest?
   checkInEvents      DeliveryCheckInEvent[]
+  loyaltyRedemption  OrderLoyaltyRedemption?
 
   @@index([customerId])
   @@index([orderSource])
+  @@index([submissionFingerprint, orderStatus, createdAt])
   @@index([utmSource])
   @@index([utmCampaign])
   @@index([referralCode])
@@ -384,6 +390,18 @@ model Order {
   @@index([cancelledAt])
   @@index([cancelledFromStatus])
   @@index([geocodeStatus])
+}
+
+// Immutable redemption ownership survives order contact edits. No inferred history.
+model OrderLoyaltyRedemption {
+  orderId    String    @id
+  customerId String?
+  redeemedAt DateTime  @default(now())
+  refundedAt DateTime?
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([customerId])
 }
 
 // Request credentials and audit records deliberately survive Customer deletion.
