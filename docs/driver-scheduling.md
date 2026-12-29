@@ -16,6 +16,13 @@ view their shifts and request time off.
 - Previous month, Next month and the Month picker open the week containing the
   selected month's first day. Week controls remain available. A shift draft or
   save disables date navigation and other day boxes until saved or discarded.
+- New shift drafts from Add shift or a day box default the end to regular close:
+  21:00 Monday–Saturday and 18:00 Sunday on the selected Guelph calendar date.
+  These hours were verified against the saved business-hours response on
+  December 28, 2026. The end is editable for holiday hours or an earlier finish;
+  existing shifts retain their saved ends. Changing the draft date does not
+  overwrite its end: review both fields before saving. No hours lookup or
+  additional Google request is made when creating a draft.
 - Administrators add/edit/cancel shifts for active drivers. Shift notes are visible
   to the assigned driver. Overlapping shifts, invalid local clocks at DST changes,
   and shifts during approved time off are rejected. Shifts may cross midnight,
@@ -82,3 +89,11 @@ The existing server permissions, validations, request decisions, release blocker
 and native app contracts remain unchanged. Both backend help and dispatcher
 sources must be released together. Example help questions: “How do I add hours by
 clicking a day?”, “How do I jump to next month?”
+
+## Closing-time default follow-up — December 28, 2026
+
+Base: `cfd8d17fcd931d0eda31bae52f8358329556b4ee` (deployed PR #194).
+Only the new-draft end default and its helper text/guide change. Main navigation,
+day-box creation, month/week browsing, permissions and saved shifts are preserved.
+No API/schema/dependency change. Help guide: `driver-scheduling`; example question:
+“What end time does a new shift use?” Backend help and dispatcher release together.

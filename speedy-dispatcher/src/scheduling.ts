@@ -30,3 +30,10 @@ export function shiftTouchesDay(shift: { startsAt: string; endsAt: string }, day
 export function shiftOverlapsRequest(shift: { driverId: string; startsAt: string; endsAt: string }, request: { driverId: string; startDate: string; endDate: string }): boolean {
   return shift.driverId === request.driverId && scheduleDay(new Date(shift.startsAt)) <= request.endDate && scheduleDay(new Date(Date.parse(shift.endsAt) - 1)) >= request.startDate;
 }
+
+// Regular Speedy Sweeties closing hours, confirmed against saved business hours
+// on 2026-12-28. This is an editable draft default, not a holiday-hours rule.
+export function defaultShiftEnd(day: string): string {
+  const sunday = new Date(`${day}T12:00:00Z`).getUTCDay() === 0;
+  return `${day}T${sunday ? "18:00" : "21:00"}`;
+}
