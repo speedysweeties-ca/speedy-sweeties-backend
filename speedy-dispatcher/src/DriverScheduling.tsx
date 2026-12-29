@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { API_V1_BASE_URL } from "./apiConfig";
 import { useReleaseBlocker } from "./useReleaseBlocker";
-import { localInput, monday, monthStart, moveDay, scheduleDay, scheduleZone, shiftOverlapsRequest, shiftTouchesDay } from "./scheduling";
+import { defaultShiftEnd, localInput, monday, monthStart, moveDay, scheduleDay, scheduleZone, shiftOverlapsRequest, shiftTouchesDay } from "./scheduling";
 
 type Driver = { id: string; firstName: string | null; lastName: string | null; isActive: boolean };
 type Shift = { id: string; driverId: string; startsAt: string; endsAt: string; note: string; version: number };
@@ -75,7 +75,7 @@ export function DriverScheduling({ token, visible, isAdmin }: { token: string; v
   const driverName = (id: string) => { const driver = data?.drivers.find(item => item.id === id); return driver ? name(driver) : "Driver"; };
   function changeWeek(next: string) { setViewDay(next); setMessage(""); }
   function addShift(driverId = "", day = viewDay < scheduleDay() ? scheduleDay() : viewDay) {
-    setDraft({ driverId, startLocal: `${day}T09:30`, endLocal: `${day}T17:00`, note: "" });
+    setDraft({ driverId, startLocal: `${day}T09:30`, endLocal: defaultShiftEnd(day), note: "" });
     setMessage("");
   }
   function edit(shift: Shift) { setDraft({ id: shift.id, version: shift.version, driverId: shift.driverId, startLocal: localInput(shift.startsAt), endLocal: localInput(shift.endsAt), note: shift.note }); }
@@ -109,7 +109,8 @@ export function DriverScheduling({ token, visible, isAdmin }: { token: string; v
         </select></label>
         <label>Note for driver<input maxLength={500} className={input} value={draft.note} onChange={event => setDraft({ ...draft, note: event.target.value })} /></label>
         <label>Start — Guelph time<input required autoFocus={Boolean(draft.driverId)} type="datetime-local" className={input} value={draft.startLocal} onChange={event => setDraft({ ...draft, startLocal: event.target.value })} /></label>
-        <label>End — Guelph time<input required type="datetime-local" className={input} value={draft.endLocal} onChange={event => setDraft({ ...draft, endLocal: event.target.value })} /></label>
+        <label>End — Guelph time<input aria-describedby={draft.id ? undefined : "shift-end-default"} required type="datetime-local" className={input} value={draft.endLocal} onChange={event => setDraft({ ...draft, endLocal: event.target.value })} /></label>
+        {!draft.id && <p id="shift-end-default" className="text-sm text-zinc-300 sm:col-span-2">Defaults to regular closing time: 9 p.m. Monday–Saturday, 6 p.m. Sunday. Adjust for holiday hours or an earlier finish.</p>}
         <div className="flex gap-3"><button className="rounded-lg bg-red-600 px-4 py-2">{saving ? "Saving…" : "Save shift"}</button><button type="button" className={button} onClick={() => setDraft(null)}>Discard draft</button></div>
       </fieldset>
     </form>}
