@@ -3,13 +3,22 @@ const LEGACY_CHRISTMAS_EVE_REMINDER = `${CHRISTMAS_EVE_REMINDER}, Christmas Day`
 
 type Item = { itemName: string; quantity: string };
 const localDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Toronto", month: "2-digit", day: "2-digit",
+  timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit",
 });
 
 export function isChristmasEve(date = new Date()) {
   const parts = localDate.formatToParts(date);
   return parts.some(part => part.type === "month" && part.value === "12")
     && parts.some(part => part.type === "day" && part.value === "24");
+}
+
+// Christmas Eve remains annual; the New Year's Eve 2026 reminder is one-time.
+export function isStoreClosureReminderDate(date = new Date()) {
+  if (isChristmasEve(date)) return true;
+  const parts = localDate.formatToParts(date);
+  return parts.some(part => part.type === "year" && part.value === "2026")
+    && parts.some(part => part.type === "month" && part.value === "12")
+    && parts.some(part => part.type === "day" && part.value === "31");
 }
 
 export function isChristmasReminder(item: Item) {
@@ -25,7 +34,7 @@ export function withChristmasReminder(items: Item[], date = new Date()): Item[] 
   const basket = items.filter(item => !isChristmasReminder(item)
     && !(hasReminder && item.itemName.trim() === "Christmas Day"));
   if (!basket.length) basket.push({ itemName: "", quantity: "1" });
-  return isChristmasEve(date)
+  return isStoreClosureReminderDate(date)
     ? [{ itemName: CHRISTMAS_EVE_REMINDER, quantity: "1" }, ...basket]
     : basket;
 }

@@ -3912,13 +3912,15 @@ const handleSaveEditedOrder = async (orderId: string) => {
       return;
     }
 
-    const cleanedItems = manualOrderForm.items.map((item, index) => ({
+    // Recheck the local date at submission, even if a background tab missed midnight.
+    const currentItems = withChristmasReminder(manualOrderForm.items);
+    const cleanedItems = currentItems.map((item, index) => ({
       name: item.itemName.trim(),
       quantity: Number(item.quantity),
       itemNumber: index + 1,
     }));
 
-    const hasAnyItemName = manualOrderForm.items.some(
+    const hasAnyItemName = currentItems.some(
       item => item.itemName.trim() && !isChristmasReminder(item)
     );
 
